@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comunidad y Estadísticas — DECIBELIOS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://jsdelivr.net"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div class="dcg-container">
+    <div id="dcg-shell-header"></div>
+
+    <main class="dcg-main-box" id="dcg-page-mount">
+      <div style="text-align:center;padding:30px;color:#52525b;">Cargando sección...</div>
+    </main>
+  </div>
+  <script>
+    (async function() {
+      const { user, profile } = await DCG.initSession();
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get('v') || 'estadisticas';
+      DCG.renderShell(view);
+
+      const sb = DCG.sb;
+      const mount = document.getElementById('dcg-page-mount');
+
+      if (view === 'estadisticas') {
+        document.title = 'Estadísticas del Catálogo — DECIBELIOS';
+        const [{ data: discos }, { data: comms }] = await Promise.all([
+          sb.from('discos').select('*, profiles:user_id(username)'),
+          sb.from('comments').select('id, user_id, profiles:user_id(username)')
+        ]);
+        const list = discos || [];
+        const cList = comms || [];
+
+        const topEstilos = {};
+        const topDecadas = {};
+        const topUploaders = {};
+        list.forEach(d => {
+          (d.estilos || d.generos || '').split(',').forEach(st => {
+            const k = st.trim();
+            if (k) topEstilos[k] = (topEstilos[k] || 0) + 1;
+          });
+          if (d.anio && /^\d{4}$/.test(d.anio)) {
+            const dec = d.anio.slice(0, 3) + '0s';
+            topDecadas[dec] = (topDecadas[dec] || 0) + 1;
+          }
+          const u = d.profiles?.username || 'Admin';
+          topUploaders[u] = (topUploaders[u] || 0) + 1;
+        });
+
+        const rankHtml = (obj, limit = 8) => Object.entries(obj)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, limit)
+          .map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e5e7eb;"><span>${DCG.esc(k)}</span><strong>${v}</strong></div>`)
+          .join('') || '<div style="color:#6b7280;">Sin datos todavía.</div>';
+
+        mount.innerHTML = `
+          <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">📊 ESTADÍSTICAS DEL CATÁLOGO DECIBELIOS</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>RESUMEN GENERAL</span><span class="db-mod-badge">${list.length} discos</span></div>
+              <div style="line-height:1.8;">
+                <div>• Total de ediciones: <strong>${list.length}</strong></div>
+                <div>• Total de comentarios: <strong>${cList.length}</strong></div>
+                <div>• Con muestras de audio: <strong>${list.filter(d => d.archive_url).length}</strong></div>
+              </div>
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>TOP ESTILOS</span><span class="db-mod-badge">Géneros</span></div>
+              ${rankHtml(topEstilos)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>POR DÉCADAS</span><span class="db-mod-badge">Años</span></div>
+              ${rankHtml(topDecadas)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>TOP COLABORADORES</span><span class="db-mod-badge">Aportes</span></div>
+              ${rankHtml(topUploaders)}
+            </div>
+          </div>
+        `;
+      } else if (view === 'miembros') {
+        document.title = 'Miembros — DECIBELIOS';
+        const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
+        mount.innerHTML = `
+          <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">👥 MIEMBROS DE DECIBELIOS (${(users || []).length})</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+            ${(users || []).map(u => `
+              <a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" class="db-mod-card" style="flex-direction:row;align-items:center;gap:12px;">
+                ${u.avatar_url
+                  ? `<img src="${DCG.esc(u.avatar_url)}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`
+                  : `<div class="db-comm-av-fallback" style="width:42px;height:42px;font-size:15px;">${DCG.esc(u.username.charAt(0))}</div>`}
+                <div>
+                  <div style="font-weight:800;font-size:13px;">${DCG.esc(u.username)}</div>
+                  <div style="font-size:11px;color:#52525b;">${u.role === 'admin' ? '🛡️ Administrador' : (u.role === 'mod' ? '⚖️ Moderador' : 'Miembro')}</div>
+                </div>
+              </a>
+            `).join('')}
+          </div>
+        `;
+      } else if (view === 'perfil') {
+        const targetName = params.get('u') || profile?.username || '';
+        const { data: prof } = await sb.from('profiles').select('*').ilike('username', targetName).maybeSingle();
+        if (!prof) {
+          mount.innerHTML = '<div style="padding:24px;text-align:center;color:#dc2626;font-weight:700;">Usuario no encontrado.</div>';
+          return;
+        }
+        document.title = `Perfil de ${prof.username} — DECIBELIOS`;
+        const { data: userDiscos } = await sb.from('discos').select('id, artista, titulo, portada, anio').eq('user_id', prof.id).order('id', { ascending: false });
+        const isOwner = user && user.id === prof.id;
+
+        mount.innerHTML = `
+          <div style="border:1px solid #e4e4e7;border-radius:6px;overflow:hidden;margin-bottom:16px;">
+            <div style="height:150px;background:${prof.cover_url ? `url('${DCG.esc(prof.cover_url)}') center/cover` : 'linear-gradient(135deg,#18181b,#dc2626)'};position:relative;"></div>
+            <div style="padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#fafafa;">
+              <div style="display:flex;align-items:center;gap:14px;">
+                ${prof.avatar_url
+                  ? `<img src="${DCG.esc(prof.avatar_url)}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-top:-36px;background:#fff;">`
+                  : `<div class="db-comm-av-fallback" style="width:68px;height:68px;font-size:24px;border:3px solid #fff;margin-top:-36px;">${DCG.esc(prof.username.charAt(0))}</div>`}
+                <div>
+                  <h2 style="margin:0;font-size:18px;">${DCG.esc(prof.username)}</h2>
+                  <div style="font-size:12px;color:#52525b;">Miembro desde ${DCG.formatDate(prof.created_at)} • <strong>${(userDiscos || []).length} discos aportados</strong></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${user && !isOwner ? `<button type="button" class="dcg-top-btn red" onclick="DCG.openPMModal('${DCG.esc(prof.username)}')">✉️ Enviar Mensaje</button>` : ''}
+                ${isOwner ? `<input type="file" id="up-av" accept="image/*" style="display:none;"><button type="button" class="dcg-pill-btn" onclick="document.getElementById('up-av').click()">📷 Cambiar Avatar</button>` : ''}
+                ${isOwner ? `<input type="file" id="up-cov" accept="image/*" style="display:none;"><button type="button" class="dcg-pill-btn" onclick="document.getElementById('up-cov').click()">🖼️ Cambiar Portada</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;">Discos aportados por ${DCG.esc(prof.username)}</h3>
+          <div class="dcg-related-grid">
+            ${(userDiscos || []).map(d => `
+              <a href="disco.html?id=${d.id}" class="dcg-rel-card">
+                <img src="${DCG.esc(d.portada)}" alt="">
+                <div style="font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(d.artista)}</div>
+                <div style="font-size:11px;color:#52525b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(d.titulo)} (${DCG.esc(d.anio || '')})</div>
+              </a>
+            `).join('') || '<div style="color:#6b7280;font-size:12px;">Este usuario aún no ha subido discos.</div>'}
+          </div>
+        `;
+        if (isOwner) {
+          document.getElementById('up-av').onchange = async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const url = await DCG.uploadOptimizedImage(f, 'avatars', 300);
+            await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+            window.location.reload();
+          };
+          document.getElementById('up-cov').onchange = async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const url = await DCG.uploadOptimizedImage(f, 'covers', 1200);
+            await sb.from('profiles').update({ cover_url: url }).eq('id', user.id);
+            window.location.reload();
+          };
+        }
+      } else if (view === 'tutorial') {
+        document.title = 'Tutorial — DECIBELIOS';
+        mount.innerHTML = `
+          <h2 style="margin:0 0 12px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">📖 GUÍA Y TUTORIAL DE USO</h2>
+          <div style="line-height:1.75;font-size:13px;color:#27272a;">
+            <p><strong>1. Cómo descargar un disco:</strong> Entra en la ficha del lanzamiento y deja un comentario de agradecimiento (con al menos <strong>2 palabras de 6 letras</strong>, por ejemplo: <em>"Muchas gracias"</em>). El botón verde <strong>Descargar Disco</strong> se desbloqueará al instante.</p>
+            <p><strong>2. Escuchar muestras MP3 de 30 segundos:</strong> Pulsa el botón rojo <strong>▶</strong> junto a cualquier pista para escuchar la muestra directamente en el reproductor inferior.</p>
+            <p><strong>3. Cómo aportar nuevos discos:</strong> Pulsa en <strong>+ Publicar Disco</strong>, abre el lanzamiento en Discogs, copia todo el texto (<code>Ctrl+A</code> y <code>Ctrl+C</code>), pégalo en el asistente y pulsa <strong>Rellenar Ficha Automáticamente</strong>.</p>
+          </div>
+        `;
+      } else {
+        document.title = 'Acerca de — DECIBELIOS';
+        mount.innerHTML = `
+          <h2 style="margin:0 0 12px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">ℹ️ ACERCA DE DECIBELIOS</h2>
+          <div style="line-height:1.75;font-size:13px;color:#27272a;">
+            <p><strong>DECIBELIOS</strong> es un archivo colaborativo dedicado a la preservación, catalogación y difusión de ediciones musicales en vinilo, CD, cassette y formatos de colección.</p>
+            <p>Todo el proyecto está diseñado con estética clásica de <em>tracker</em> musical para ofrecer búsquedas instantáneas, fichas técnicas detalladas y escucha previa de muestras.</p>
+          </div>
+        `;
+      }
+    })();
+  </script>
+</body>
+</html>

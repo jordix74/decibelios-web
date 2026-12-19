@@ -1,0 +1,399 @@
+/* =========================================================
+   DECIBELIOS - NÚCLEO CENTRAL (app.js)
+   ========================================================= */
+window.DCG = (function() {
+  const cfg = window.DECIBELIOS_CONFIG || {};
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
+
+  let currentUser = null;
+  let currentProfile = null;
+  let unreadPMs = 0;
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()} • ${hh}:${mm}`;
+  }
+
+  function buscarLogoSello(nombreSello) {
+    if (!nombreSello || !window.DCG_LOGOS_SELLOS) return '';
+    const clean = nombreSello.split(' - ')[0].trim();
+    const low = clean.toLowerCase();
+    for (const [k, url] of Object.entries(window.DCG_LOGOS_SELLOS)) {
+      if (k.toLowerCase() === low || low.includes(k.toLowerCase())) {
+        return url;
+      }
+    }
+    return '';
+  }
+
+  function esComentarioValido(texto) {
+    const clean = String(texto || '')
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .trim();
+    const validas = clean.split(/\s+/).filter(w => {
+      return w.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/g, '').length >= 6;
+    });
+    return validas.length >= 2;
+  }
+
+  function renderRichText(raw) {
+    let txt = esc(raw);
+    txt = txt.replace(/\[quote="([^"]+)"\]([\s\S]*?)\[\/quote\]/gi, (_, author, body) => {
+      return `<div class="dcg-quote-box"><strong>${author} escribió:</strong><br>${body.trim()}</div>`;
+    });
+    txt = txt.replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, (_, body) => {
+      return `<div class="dcg-quote-box">${body.trim()}</div>`;
+    });
+    txt = txt.replace(/\[adm\]([\s\S]*?)\[\/adm\]/gi, (_, body) => {
+      return `<div class="dcg-adm-box">🛡️ ADMINISTRACIÓN: ${body.trim()}</div>`;
+    });
+    txt = txt.replace(/\[mod\]([\s\S]*?)\[\/mod\]/gi, (_, body) => {
+      return `<div class="dcg-mod-box">⚖️ MODERACIÓN: ${body.trim()}</div>`;
+    });
+    txt = txt.replace(/@([a-zA-Z0-9_.-]+)/g, '<strong style="color:#dc2626;">@$1</strong>');
+    return txt.replace(/\n/g, '<br>');
+  }
+
+  async function initSession() {
+    const { data } = await sb.auth.getSession();
+    currentUser = data?.session?.user || null;
+    if (currentUser) {
+      let { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+      if (!prof) {
+        const baseName = (currentUser.user_metadata?.username || currentUser.email.split('@')[0]).replace(/[^a-zA-Z0-9_.-]/g, '');
+        const { data: created } = await sb.from('profiles').insert({
+          id: currentUser.id,
+          username: baseName || ('user_' + currentUser.id.slice(0, 6)),
+          role: 'user'
+        }).select().single();
+        prof = created;
+      }
+      currentProfile = prof;
+
+      const { count } = await sb
+        .from('private_messages')
+        .select('*', { count: 'exact', head: true })
+        .eq('receiver_id', currentUser.id)
+        .eq('is_read', false);
+      unreadPMs = count || 0;
+    }
+    renderTopbar();
+    return { user: currentUser, profile: currentProfile };
+  }
+  function renderShell(activePage) {
+    if (!document.getElementById('dcg-topbar')) {
+      const top = document.createElement('div');
+      top.id = 'dcg-topbar';
+      top.className = 'dcg-topbar';
+      document.body.prepend(top);
+    }
+
+    const host = document.getElementById('dcg-shell-header');
+    if (host) {
+      host.innerHTML = `
+        <header class="dcg-header">
+          <div class="dcg-header-snow" id="dcg-snow-box"></div>
+          <div class="dcg-logo-wrap">
+            <h1 class="dcg-logo-title">DECI<span>BELIOS</span></h1>
+            <div class="dcg-logo-sub">ARCHIVO MUSICAL • VINILO • CD • CASSETTE • EDICIONES DE COLECCIÓN</div>
+          </div>
+          <div style="position:relative;z-index:2;display:flex;gap:8px;align-items:center;">
+            <button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar sintonía de Decibelios">
+              <span class="dcg-eq"><span></span><span></span><span></span></span>
+              <span id="dcg-radio-label">SINTONÍA</span>
+            </button>
+          </div>
+        </header>
+        <nav class="decibelios-nav">
+          <div class="decibelios-nav-links">
+            <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Catálogo</a>
+            <a href="publicar.html" class="${activePage === 'publicar' ? 'active' : ''}">+ Publicar Disco</a>
+            <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
+            <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
+            <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
+            <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
+          </div>
+        </nav>
+      `;
+      iniciarDestellosCabecera();
+      iniciarSintoniaRadio();
+    }
+
+    if (!document.getElementById('dcg-footer-box')) {
+      const ft = document.createElement('footer');
+      ft.id = 'dcg-footer-box';
+      ft.className = 'dcg-footer';
+      ft.innerHTML = `<strong>DECIBELIOS</strong> &copy; ${new Date().getFullYear()} — Comunidad de preservación sonora y coleccionismo musical.`;
+      document.body.appendChild(ft);
+    }
+  }
+
+  function renderTopbar() {
+    const top = document.getElementById('dcg-topbar');
+    if (!top) return;
+
+    if (!currentUser || !currentProfile) {
+      top.innerHTML = `
+        <div class="dcg-topbar-left">
+          <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
+        </div>
+        <div class="dcg-topbar-right">
+          <button type="button" class="dcg-top-btn" onclick="DCG.openAuthModal('login')">Iniciar Sesión</button>
+          <button type="button" class="dcg-top-btn red" onclick="DCG.openAuthModal('register')">Registrarse</button>
+        </div>
+      `;
+    } else {
+      const av = currentProfile.avatar_url
+        ? `<img src="${esc(currentProfile.avatar_url)}" alt="">`
+        : `<span class="dcg-av-ini">${esc(currentProfile.username.charAt(0).toUpperCase())}</span>`;
+      const badgeRole = currentProfile.role === 'admin'
+        ? '<span class="dcg-badge-count">ADMIN</span>'
+        : (currentProfile.role === 'mod' ? '<span class="dcg-badge-count" style="background:#15803d;">MOD</span>' : '');
+
+      top.innerHTML = `
+        <div class="dcg-topbar-left">
+          <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
+          <a href="paginas.html?v=perfil&u=${encodeURIComponent(currentProfile.username)}" class="dcg-user-pill">
+            ${av}
+            <span>${esc(currentProfile.username)}</span>
+            ${badgeRole}
+          </a>
+        </div>
+        <div class="dcg-topbar-right">
+          <button type="button" class="dcg-top-btn" onclick="DCG.openPMModal()">
+            ✉️ Mensajes ${unreadPMs > 0 ? `<span class="dcg-badge-count">${unreadPMs}</span>` : ''}
+          </button>
+          <a href="publicar.html" class="dcg-top-btn red">+ Subir Disco</a>
+          <button type="button" class="dcg-top-btn" onclick="DCG.logout()">Salir</button>
+        </div>
+      `;
+    }
+  }
+
+  function iniciarDestellosCabecera() {
+    const box = document.getElementById('dcg-snow-box');
+    if (!box || box.dataset.ready) return;
+    box.dataset.ready = '1';
+    for (let i = 0; i < 22; i++) {
+      const dot = document.createElement('span');
+      const size = 2 + Math.random() * 3;
+      dot.style.cssText = `position:absolute;width:${size}px;height:${size}px;background:rgba(255,255,255,${0.25 + Math.random() * 0.5});border-radius:50%;left:${Math.random() * 100}%;top:${Math.random() * 100}%;`;
+      box.appendChild(dot);
+    }
+  }
+
+  function iniciarSintoniaRadio() {
+    const btn = document.getElementById('dcg-btn-intro-audio');
+    if (!btn || btn.dataset.bound || !cfg.SINTONIA_INTRO) return;
+    btn.dataset.bound = '1';
+    const audio = new Audio(cfg.SINTONIA_INTRO);
+    audio.loop = true;
+    btn.addEventListener('click', () => {
+      if (audio.paused) {
+        audio.play().then(() => btn.classList.add('playing')).catch(() => {});
+      } else {
+        audio.pause();
+        btn.classList.remove('playing');
+      }
+    });
+  }
+  function openAuthModal(mode = 'login') {
+    let ov = document.getElementById('dcg-auth-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'dcg-auth-modal';
+      ov.className = 'dcg-modal-overlay';
+      ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+      document.body.appendChild(ov);
+    }
+    const isReg = mode === 'register';
+    ov.innerHTML = `
+      <div class="dcg-modal-box">
+        <div class="dcg-modal-head">
+          <span>${isReg ? 'Crear cuenta en Decibelios' : 'Iniciar sesión'}</span>
+          <button type="button" class="dcg-top-btn" onclick="document.getElementById('dcg-auth-modal').classList.remove('open')">✕</button>
+        </div>
+        <form class="dcg-modal-body" id="dcg-auth-form">
+          ${isReg ? `<div class="dcg-field"><label>Nombre de usuario (Nick)</label><input type="text" id="dcg-auth-user" required minlength="3" placeholder="Ej: L3G3Nd"></div>` : ''}
+          <div class="dcg-field"><label>Correo electrónico</label><input type="email" id="dcg-auth-email" required placeholder="tu@correo.com"></div>
+          <div class="dcg-field"><label>Contraseña (mínimo 6 caracteres)</label><input type="password" id="dcg-auth-pass" required minlength="6"></div>
+          <div id="dcg-auth-err" style="color:#dc2626;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
+          <button type="submit" class="dcg-dl-unlocked" style="width:100%;justify-content:center;">${isReg ? 'Registrarme ahora' : 'Entrar'}</button>
+          <div style="margin-top:12px;text-align:center;font-size:12px;">
+            ${isReg
+              ? '¿Ya tienes cuenta? <a href="#" onclick="event.preventDefault();DCG.openAuthModal(\'login\')" style="color:#dc2626;font-weight:700;">Inicia sesión</a>'
+              : '¿No tienes cuenta? <a href="#" onclick="event.preventDefault();DCG.openAuthModal(\'register\')" style="color:#dc2626;font-weight:700;">Regístrate gratis</a>'}
+          </div>
+        </form>
+      </div>
+    `;
+    ov.classList.add('open');
+
+    document.getElementById('dcg-auth-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('dcg-auth-err');
+      errBox.textContent = 'Procesando...';
+      const email = document.getElementById('dcg-auth-email').value.trim();
+      const password = document.getElementById('dcg-auth-pass').value;
+
+      if (isReg) {
+        const username = document.getElementById('dcg-auth-user').value.trim();
+        const { error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { username } }
+        });
+        if (error) { errBox.textContent = error.message; return; }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { errBox.textContent = 'Correo o contraseña incorrectos.'; return; }
+      }
+      window.location.reload();
+    };
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+    window.location.reload();
+  }
+
+  async function openPMModal(toUsername = '') {
+    if (!currentUser) { openAuthModal('login'); return; }
+    let ov = document.getElementById('dcg-pm-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'dcg-pm-modal';
+      ov.className = 'dcg-modal-overlay';
+      ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+      document.body.appendChild(ov);
+    }
+    ov.classList.add('open');
+    ov.innerHTML = `<div class="dcg-modal-box" style="max-width:560px;"><div class="dcg-modal-head"><span>Mensajes Privados</span><button type="button" class="dcg-top-btn" onclick="document.getElementById('dcg-pm-modal').classList.remove('open')">✕</button></div><div class="dcg-modal-body">Cargando mensajes...</div></div>`;
+
+    const { data: msgs } = await sb
+      .from('private_messages')
+      .select('*, sender:sender_id(username), receiver:receiver_id(username)')
+      .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    await sb.from('private_messages').update({ is_read: true }).eq('receiver_id', currentUser.id).eq('is_read', false);
+    unreadPMs = 0;
+    renderTopbar();
+
+    const listHtml = (msgs && msgs.length)
+      ? msgs.map(m => `
+        <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;">
+          <div style="font-weight:700;font-size:12px;">${esc(m.subject)} <span style="font-weight:400;color:#6b7280;">(${esc(m.sender?.username)} → ${esc(m.receiver?.username)} • ${formatDate(m.created_at)})</span></div>
+          <div style="font-size:12.5px;margin-top:3px;color:#27272a;">${esc(m.body)}</div>
+        </div>
+      `).join('')
+      : '<div style="color:#6b7280;font-size:12px;padding:8px 0;">No tienes mensajes privados todavía.</div>';
+
+    ov.querySelector('.dcg-modal-body').innerHTML = `
+      <form id="dcg-pm-form" style="background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:12px;">
+        <div style="font-weight:800;font-size:11.5px;margin-bottom:8px;text-transform:uppercase;">Enviar nuevo mensaje</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <input type="text" id="dcg-pm-to" placeholder="Usuario destino" value="${esc(toUsername)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
+          <input type="text" id="dcg-pm-subj" placeholder="Asunto" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
+        </div>
+        <textarea id="dcg-pm-body" rows="2" placeholder="Escribe tu mensaje..." required style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;margin-bottom:8px;"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="dcg-pm-status" style="font-size:11.5px;font-weight:700;color:#dc2626;"></span>
+          <button type="submit" class="dcg-dl-unlocked" style="padding:6px 14px;">Enviar MP</button>
+        </div>
+      </form>
+      <div style="max-height:260px;overflow-y:auto;">${listHtml}</div>
+    `;
+
+    document.getElementById('dcg-pm-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const st = document.getElementById('dcg-pm-status');
+      const toName = document.getElementById('dcg-pm-to').value.trim();
+      const { data: dest } = await sb.from('profiles').select('id').ilike('username', toName).maybeSingle();
+      if (!dest) { st.textContent = 'Usuario no encontrado.'; return; }
+      await sb.from('private_messages').insert({
+        sender_id: currentUser.id,
+        receiver_id: dest.id,
+        subject: document.getElementById('dcg-pm-subj').value.trim(),
+        body: document.getElementById('dcg-pm-body').value.trim()
+      });
+      openPMModal();
+    };
+  }
+
+  async function uploadOptimizedImage(file, folder = 'covers', maxSide = 800) {
+    if (!currentUser) throw new Error('Inicia sesión para subir imágenes.');
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+    const filePath = `${folder}/${currentUser.id}_${Date.now()}.jpg`;
+    const { error } = await sb.storage.from(cfg.BUCKET_MEDIA).upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+    if (error) throw error;
+    const { data } = sb.storage.from(cfg.BUCKET_MEDIA).getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
+  function resolverMuestrasMP3(disco) {
+    const rawIn = (disco.archive_url || '').trim();
+    const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
+    if (!rawIn || !rows.length) return [];
+
+    const mTree = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/tree\/([^\/]+)\/(.+)$/i);
+    const mRaw = rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/i);
+    if (mTree || mRaw) {
+      const m = mTree || mRaw;
+      const cleanFolder = m[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
+      const rawFolder = `https://githubusercontent.com{m[1]}/${m[2]}/${m[3]}/${cleanFolder}/`;
+      const selloParts = (disco.sello || '').split(' - ');
+      const sufijo = [disco.anio, selloParts[0]?.trim(), selloParts[1] ? 'REF. ' + selloParts[1].trim() : ''].filter(Boolean).join(' ');
+
+      return rows.map((line, idx) => {
+        const parts = line.split('|').map(p => p.trim());
+        const num2 = String(idx + 1).padStart(2, '0');
+        const rawSong = parts[1] || '';
+        const songTitle = rawSong.includes(' - ') ? rawSong.split(' - ').slice(1).join(' - ').trim() : rawSong;
+        const songArtist = rawSong.includes(' - ') ? rawSong.split(' - ')[0].trim() : (disco.artista || '').trim();
+        const fileName = `${num2}. ${songArtist} - ${songTitle}${sufijo ? ' ' + sufijo : ''}`.toUpperCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() + '.mp3';
+        return rawFolder + encodeURIComponent(fileName);
+      });
+    }
+    return [];
+  }
+
+  return {
+    sb,
+    esc,
+    formatDate,
+    buscarLogoSello,
+    esComentarioValido,
+    renderRichText,
+    initSession,
+    renderShell,
+    openAuthModal,
+    logout,
+    openPMModal,
+    uploadOptimizedImage,
+    resolverMuestrasMP3,
+    getUser: () => currentUser,
+    getProfile: () => currentProfile
+  };
+})();
