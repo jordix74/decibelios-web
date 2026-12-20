@@ -133,7 +133,7 @@ window.DCG = (function() {
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
           <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
-          <div id="dcg-total-counter" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;margin-right:8px;background:#dc2626;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;display:none;">TOTAL DISCOS: 0</div>
+<div id="dcg-total-counter" style="color:#18181b;font-size:11.5px;font-weight:800;padding:4px 11px;margin-right:8px;background:#f8fafc;border:1px solid #d4d4d8;border-radius:4px;display:none;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #ffffff;">📊 Total Discos: <span style="color:#dc2626;font-weight:900;">0</span></div>
         </div>
       </nav>
       `;
