@@ -23,9 +23,10 @@ html, body {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12.5px;
   color: var(--text-main);
-  background: #e6e7e9 url('https://github.com/jordix74/decibelios-web/blob/main/wood.jpg') center top / cover no-repeat fixed;
+  background: #e6e7e9 url('wood.jpg') center top / cover no-repeat fixed;
   min-height: 100vh;
 }
+
 
 body {
   padding-top: 30px;
