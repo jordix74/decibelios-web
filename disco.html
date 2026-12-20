@@ -187,22 +187,38 @@
           : `<button type="button" class="dcg-fa-bigbtn dcg-btn-dl-lock" id="dcg-locked-btn">🔒 Descargar</button>`;
         const commentsHtml = allComm.map(c => {
           const canDel = isStaff || (user && c.user_id === user.id);
+          const uName = c.profiles?.username || 'Miembro';
+          const uAv = c.profiles?.avatar_url;
+          const uRole = c.profiles?.role;
+          const avHtml = uAv
+            ? `<img src="${DCG.esc(uAv)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;">`
+            : `<div style="width:36px;height:36px;border-radius:50%;background:#18181b;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${DCG.esc(uName.charAt(0).toUpperCase())}</div>`;
+          const roleBadge = uRole === 'admin'
+            ? '<span style="background:#dc2626;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">ADMIN</span>'
+            : (uRole === 'mod' ? '<span style="background:#16a34a;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">MOD</span>' : '');
+
           return `
             <div class="dcg-comment-card">
-              <div class="dcg-comment-body">${DCG.renderRichText(c.body)}</div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <a href="paginas.html?v=perfil&u=${encodeURIComponent(uName)}">${avHtml}</a>
+                <div style="flex:1;min-width:0;">
+                  <div class="dcg-comment-body">${DCG.renderRichText(c.body)}</div>
+                </div>
+              </div>
               <div class="dcg-comment-footer">
                 <div>
-                  Escrito por <a href="paginas.html?v=perfil&u=${encodeURIComponent(c.profiles?.username || '')}" style="font-weight:800;color:#dc2626;">${DCG.esc(c.profiles?.username || 'Miembro')}</a>
+                  Escrito por <a href="paginas.html?v=perfil&u=${encodeURIComponent(uName)}" style="font-weight:800;color:#dc2626;">${DCG.esc(uName)}</a>${roleBadge}
                   • ${DCG.formatDate(c.created_at)}
                 </div>
                 <div style="display:flex;gap:6px;">
-                  ${user ? `<button type="button" class="dcg-pill-btn" onclick="DCGQuote('${DCG.esc(c.profiles?.username || '')}', ${c.id})">Citar</button>` : ''}
+                  ${user ? `<button type="button" class="dcg-pill-btn" onclick="DCGQuote('${DCG.esc(uName)}', ${c.id})">Citar</button>` : ''}
                   ${canDel ? `<button type="button" class="dcg-pill-btn" style="color:#dc2626;" onclick="DCGDelComment(${c.id})">Eliminar</button>` : ''}
                 </div>
               </div>
             </div>
           `;
         }).join('') || '<div style="color:#6b7280;font-size:12px;padding:6px 0;">Aún no hay comentarios. Escribe <strong>"Muchas gracias"</strong> abajo para desbloquear la descarga.</div>';
+
 
         const commentFormHtml = user ? `
           <form id="dcg-comm-form" style="margin-top:12px;background:#f8fafc;padding:12px;border:1px solid #e2e8f0;border-radius:5px;">
