@@ -137,6 +137,13 @@
         ]);
 
        const allComm = comments || [];
+       const commIds = allComm.map(c => c.id);
+        let commLikes = [];
+        if (commIds.length) {
+          const { data: clData } = await sb.from('comment_likes').select('id, comment_id, user_id').in('comment_id', commIds);
+          commLikes = clData || [];
+        }
+
         const isStaff = profile && (profile.role === 'admin' || profile.role === 'mod');
         const isAuthor = user && disco.user_id === user.id;
 
@@ -186,6 +193,11 @@
           ? `<a href="${DCG.esc(disco.link_descarga)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-dl-open">🔓 Descargar</a>`
           : `<button type="button" class="dcg-fa-bigbtn dcg-btn-dl-lock" id="dcg-locked-btn">🔒 Descargar</button>`;
         const commentsHtml = allComm.map(c => {
+          const cLikes = commLikes.filter(l => l.comment_id === c.id);
+          const myCommLike = user ? cLikes.find(l => l.user_id === user.id) : null;
+          const likeBtnStyle = myCommLike
+            ? 'background:#fefce8;border-color:#facc15;color:#854d0e;font-weight:800;'
+            : '';
           const canDel = isStaff || (user && c.user_id === user.id);
           const uName = c.profiles?.username || 'Miembro';
           const uAv = c.profiles?.avatar_url;
@@ -211,6 +223,7 @@
                   • ${DCG.formatDate(c.created_at)}
                 </div>
                 <div style="display:flex;gap:6px;">
+                 <button type="button" class="dcg-pill-btn" style="${likeBtnStyle}" onclick="DCGToggleCommLike(${c.id}, ${myCommLike ? myCommLike.id : 0})">👍 ${cLikes.length}</button>
                   ${user ? `<button type="button" class="dcg-pill-btn" onclick="DCGQuote('${DCG.esc(uName)}', ${c.id})">Citar</button>` : ''}
                   ${canDel ? `<button type="button" class="dcg-pill-btn" style="color:#dc2626;" onclick="DCGDelComment(${c.id})">Eliminar</button>` : ''}
                 </div>
@@ -364,6 +377,13 @@
         window.DCGDelComment = async (id) => {
           if (!confirm('¿Borrar este comentario?')) return;
           await sb.from('comments').delete().eq('id', id);
+          renderFull();
+        };
+        
+        window.DCGToggleCommLike = async (commId, existingLikeId) => {
+          if (!user) { DCG.openAuthModal('login'); return; }
+          if (existingLikeId) await sb.from('comment_likes').delete().eq('id', existingLikeId);
+          else await sb.from('comment_likes').insert({ comment_id: commId, user_id: user.id });
           renderFull();
         };
 
