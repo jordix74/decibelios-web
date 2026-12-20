@@ -157,6 +157,10 @@ window.DCG = (function() {
       document.body.prepend(top);
     }
 
+    if (currentUser) {
+      sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
+    }
+
     if (!currentUser || !currentProfile) {
       top.innerHTML = `
         <div class="dcg-topbar-left">
