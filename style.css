@@ -150,52 +150,18 @@ a:hover {
   padding: 0 8px;
 }
 
-/* CABECERA BANNER DECIBELIOS (SIN BORDE + NIEVE Y DESTELLOS) */
+/* CABECERA BANNER DECIBELIOS (SIN BORDE + INTEGRADO EN LOS BORDES) */
 .dcg-header {
   position: relative;
   width: 100%;
-  background: transparent;
-  border: none;
-  border-radius: 6px 6px 0 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-radius: 0;
   padding: 0;
   overflow: hidden;
   display: block;
-}
-
-.dcg-header-snow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 4;
-}
-
-.dcg-snow-dot {
-  position: absolute;
-  top: -12px;
-  background: #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.35), 0 0 8px rgba(255, 255, 255, 0.95);
-  animation: dcgSnowFall linear infinite;
-}
-
-.dcg-sparkle-dot {
-  position: absolute;
-  border-radius: 50%;
-  animation: dcgSparklePulse ease-in-out infinite alternate;
-}
-
-@keyframes dcgSnowFall {
-  0% { transform: translateY(-10px) translateX(0px); opacity: 0; }
-  12% { opacity: 0.95; }
-  50% { transform: translateY(115px) translateX(8px); }
-  88% { opacity: 0.95; }
-  100% { transform: translateY(235px) translateX(-4px); opacity: 0; }
-}
-
-@keyframes dcgSparklePulse {
-  0% { transform: scale(0.4); opacity: 0.15; }
-  100% { transform: scale(1.35); opacity: 1; }
 }
 
 .dcg-logo-center {
@@ -204,12 +170,20 @@ a:hover {
   display: block;
   width: 100%;
   line-height: 0;
+  background: transparent !important;
+  border: none !important;
 }
 
 .dcg-logo-img {
   width: 100%;
   height: auto;
   display: block;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  /* Difumina los bordes izquierdo y derecho si la imagen tiene fondo sólido */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
 }
 
 
@@ -1215,18 +1189,6 @@ a:hover {
   color: #dc2626;
   font-weight: 800;
   font-size: 12px;
-}
-
-/* QUITAR BORDE DEL BANNER DE CABECERA */
-#dcg-shell-header,
-#dcg-shell-header > div,
-.dcg-banner,
-.decibelios-banner,
-.decibelios-header,
-.dcg-header {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
 }
 
 /* PIE DE PÁGINA NEGRO CLAVADO A 1100PX */
