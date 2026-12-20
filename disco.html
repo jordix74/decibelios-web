@@ -367,7 +367,13 @@
           renderFull();
         };
 
+          if (allComm.length) {
+          const maxCommId = Math.max(...allComm.map(c => Number(c.id) || 0));
+          localStorage.setItem('dcg_seen_comm_' + discoId, String(maxCommId));
+        }
+
         bindAudioPlayer();
+
       }
 
       // Reproductor MP3 limitado a 30 segundos
