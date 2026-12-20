@@ -404,10 +404,6 @@ a:hover {
   background: #f9fafb;
 }
 
-.dcg-tracker-table tbody tr:hover {
-  background: #fef2f2;
-}
-
 .dcg-tracker-table td {
   padding: 6px 9px;
   vertical-align: middle;
