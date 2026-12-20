@@ -6,45 +6,65 @@
   <title>Ficha del Disco — DECIBELIOS</title>
   <link rel="stylesheet" href="style.css">
   <script>
-  document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
-</script>
+    document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
+  </script>
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <style>
+    .dcg-fa-sheet { background: #fff; border: 1px solid #d4d4d4; border-top: none; padding: 18px 20px; }
+    .dcg-fa-topgrid { display: grid; grid-template-columns: 185px 1fr 90px; gap: 18px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid #e4e4e7; }
+    @media (max-width: 720px) { .dcg-fa-topgrid { grid-template-columns: 1fr; } }
+    .dcg-fa-covwrap { position: relative; width: 185px; }
+    .dcg-fa-covwrap img { width: 185px; height: 185px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1; display: block; }
+    .dcg-fa-audiotag { position: absolute; bottom: 7px; left: 7px; background: #16a34a; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 3px; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+    .dcg-fa-headtitle { font-size: 17px; font-weight: 800; margin: 0 0 10px 0; color: #111827; }
+    .dcg-fa-headtitle a { color: #0284c7; }
+    .dcg-fa-headtitle a:hover { color: #dc2626; text-decoration: underline; }
+    .dcg-fa-infolist { display: grid; grid-template-columns: 105px 1fr; row-gap: 6px; font-size: 12.5px; }
+    .dcg-fa-infolist .lbl { font-weight: 700; color: #3f3f46; }
+    .dcg-fa-infolist a { color: #0284c7; }
+    .dcg-fa-infolist a:hover { color: #dc2626; text-decoration: underline; }
+    .dcg-fa-sidebox { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+    .dcg-fa-pillstat { width: 64px; text-align: center; padding: 3px 6px; border-radius: 99px; font-size: 11px; font-weight: 800; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
+    .dcg-fa-pillstat.comm { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .dcg-fa-pillstat.like { cursor: pointer; background: #fefce8; border-color: #fde047; color: #854d0e; }
+    .dcg-fa-pillstat.like.active { background: #fee2e2; border-color: #f87171; color: #b91c1c; }
+    .dcg-fa-tlhead { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px 0; }
+    .dcg-fa-tlhead h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: #111827; }
+    .dcg-fa-tlhint { background: #f4f4f5; border: 1px solid #e4e4e7; color: #52525b; font-size: 11px; padding: 2px 9px; border-radius: 99px; }
+    .dcg-fa-trow { display: grid; grid-template-columns: 38px 26px 1fr 55px; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+    .dcg-fa-trow:hover { background: #fafafa; }
+    .dcg-fa-playcircle { width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .dcg-fa-playcircle.playing { background: #18181b; }
+    .dcg-fa-totaldur { display: flex; justify-content: space-between; font-weight: 800; font-size: 12.5px; padding: 10px 4px; border-top: 1px solid #e4e4e7; margin-top: 4px; }
+    .dcg-fa-actionbar { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 5px; padding: 9px 12px; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .dcg-fa-actleft, .dcg-fa-actright { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .dcg-fa-smbtn { background: #fff; border: 1px solid #d4d4d8; color: #3f3f46; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+    .dcg-fa-smbtn:hover { background: #e4e4e7; }
+    .dcg-fa-bigbtn { border: none; border-radius: 4px; font-size: 12px; font-weight: 800; padding: 7px 14px; color: #fff !important; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .dcg-btn-yt { background: #dc2626; }
+    .dcg-btn-yt:hover { background: #b91c1c; }
+    .dcg-btn-dl-lock { background: #18181b; }
+    .dcg-btn-dl-lock:hover { background: #27272a; }
+    .dcg-btn-dl-open { background: #0284c7; }
+    .dcg-btn-dl-open:hover { background: #0369a1; }
+    .dcg-btn-discogs { background: #15803d; }
+    .dcg-btn-discogs:hover { background: #166534; }
+  </style>
 </head>
 <body>
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
-
-    <main class="dcg-topic-card" id="dcg-disco-mount">
-      <div style="text-align:center;padding:30px;color:#52525b;">Cargando ficha del disco...</div>
+    <main id="dcg-disco-mount">
+      <div class="dcg-fa-sheet" style="text-align:center;padding:40px;color:#52525b;">Cargando ficha del disco...</div>
     </main>
-
-    <section class="dcg-related-box" id="dcg-related-box" style="display:none;">
-      <div class="db-mod-head">
-        <span>DISCOS SIMILARES EN EL ARCHIVO</span>
-        <span class="db-mod-badge">Recomendados</span>
-      </div>
-      <div class="dcg-related-grid" id="dcg-related-grid"></div>
-    </section>
-
-    <section class="dcg-comments-section" id="dcg-comments-box" style="display:none;">
-      <div class="db-mod-head">
-        <span id="dcg-comm-count">COMENTARIOS (0)</span>
-        <span class="db-mod-badge">Comunidad</span>
-      </div>
-      <div id="dcg-comments-list"></div>
-      <div id="dcg-reply-area" style="margin-top:14px;"></div>
-    </section>
   </div>
 
-  <!-- REPRODUCTOR INFERIOR FIJO DE MUESTRAS 30s -->
   <div class="dcg-player-bar" id="dcg-player-bar">
-    <div class="dcg-player-info" id="dcg-player-title">Muestra de audio</div>
+    <div class="dcg-player-info" id="dcg-player-title">Muestra de audio (30s)</div>
     <div class="dcg-player-controls">
-      <button type="button" class="dcg-top-btn red" id="dcg-player-toggle">⏸</button>
-      <div class="dcg-player-progress" id="dcg-player-prog">
-        <div class="dcg-player-fill" id="dcg-player-fill"></div>
-      </div>
+      <button type="button" class="dcg-top-btn red" id="dcg-player-toggle">⏸ Pausar</button>
+      <div class="dcg-player-progress" id="dcg-player-prog"><div class="dcg-player-fill" id="dcg-player-fill"></div></div>
       <span id="dcg-player-time" style="font-size:11px;min-width:42px;text-align:right;">0:00</span>
     </div>
     <button type="button" class="dcg-top-btn" id="dcg-player-close">✕</button>
@@ -52,334 +72,339 @@
   <script>
     (async function() {
       const { user, profile } = await DCG.initSession();
-      DCG.renderShell('inicio');
+      DCG.renderShell('');
 
       const params = new URLSearchParams(window.location.search);
       const discoId = Number(params.get('id'));
       const mount = document.getElementById('dcg-disco-mount');
-
       if (!discoId) {
-        mount.innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626;font-weight:700;">Disco no especificado.</div>';
+        mount.innerHTML = '<div class="dcg-fa-sheet">Disco no especificado.</div>';
         return;
       }
 
       const sb = DCG.sb;
-      const { data: disco, error } = await sb
-        .from('discos')
-        .select('*, profiles:user_id(username, avatar_url)')
-        .eq('id', discoId)
-        .maybeSingle();
-
+      const { data: disco, error } = await sb.from('discos').select('*, profiles:user_id(username, role)').eq('id', discoId).maybeSingle();
       if (error || !disco) {
-        mount.innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626;font-weight:700;">Este disco no existe o ha sido eliminado.</div>';
+        mount.innerHTML = '<div class="dcg-fa-sheet">No se encontró este disco.</div>';
         return;
       }
 
       document.title = `${disco.artista} - ${disco.titulo} — DECIBELIOS`;
 
-      const mp3Urls = DCG.resolverMuestrasMP3(disco);
-      const trackRows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
+      function tagLink(val) {
+        const clean = (val || '').trim();
+        if (!clean) return '';
+        return `<a href="index.html?q=${encodeURIComponent(clean)}">${DCG.esc(clean)}</a>`;
+      }
 
-      // Calcular duración total
-      let totalSecs = 0;
-      trackRows.forEach(line => {
-        const dur = (line.split('|')[2] || '').trim();
-        const m = dur.match(/^(\d+):(\d{2})$/);
-        if (m) totalSecs += Number(m[1]) * 60 + Number(m[2]);
-      });
-      const totalDurTxt = totalSecs > 0
-        ? `${Math.floor(totalSecs / 60)}:${String(totalSecs % 60).padStart(2, '0')}`
-        : '';
+      function tagListLinks(csv) {
+        return (csv || '').split(',').map(s => tagLink(s)).filter(Boolean).join(', ');
+      }
 
-      const logo = disco.logo_sello || DCG.buscarLogoSello(disco.sello);
-      const canEdit = user && (user.id === disco.user_id || (profile && ['admin', 'mod'].includes(profile.role)));
+      function sumarDuraciones(trackStr) {
+        let totalSec = 0;
+        (trackStr || '').split('\n').forEach(line => {
+          const p = line.split('|').map(x => x.trim());
+          const dur = p.slice(2, 3).shift() || '';
+          const m = dur.match(/^(\d{1,2}):(\d{2})$/);
+          if (m) totalSec += Number(m[1]) * 60 + Number(m[2]);
+        });
+        if (!totalSec) return '';
+        const mins = Math.floor(totalSec / 60);
+        const secs = String(totalSec % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+      }
 
-      const tracksHtml = trackRows.map((line, i) => {
-        const parts = line.split('|').map(p => p.trim());
-        const pos = parts[0] || String(i + 1);
-        const song = parts[1] || '';
-        const dur = parts[2] || '';
-        const ytQuery = encodeURIComponent(`${disco.artista} ${song}`);
-        const ytUrl = 'https://youtube.com' + ytQuery;
+      function tipoBoxHtml(tipo) {
+        const t = (tipo || 'VINILO').toUpperCase();
+        if (t.includes('CD')) return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-cd"></div><div class="dcg-type-label">CD</div></div>`;
+        if (t.includes('CASSETTE') || t.includes('TAPE')) return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-tape"></div><div class="dcg-type-label">TAPE</div></div>`;
+        if (t.includes('DIGITAL') || t.includes('WEB')) return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-web"></div><div class="dcg-type-label">WEB</div></div>`;
+        return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-vinyl"></div><div class="dcg-type-label">VINYL</div></div>`;
+      }
 
+      async function renderFull() {
+        const [{ data: comments }, { count: likesCount }, { data: myLike }] = await Promise.all([
+          sb.from('comments').select('*, profiles:user_id(username, role, avatar_url)').eq('disco_id', discoId).order('id', { ascending: true }),
+          sb.from('likes').select('*', { count: 'exact', head: true }).eq('disco_id', discoId),
+          user ? sb.from('likes').select('id').eq('disco_id', discoId).eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null })
+        ]);
 
-        return `
-          <div class="dcg-track-row">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <button type="button" class="dcg-play-btn" data-idx="${i}" data-song="${DCG.esc(song)}" data-yt="${ytUrl}" title="Escuchar muestra (30s)">▶</button>
-              <strong style="color:#52525b;min-width:26px;">${DCG.esc(pos)}</strong>
-              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(song)}</span>
+        const allComm = comments || [];
+        const isStaff = profile && (profile.role === 'admin' || profile.role === 'mod');
+        const isAuthor = user && disco.user_id === user.id;
+
+        // Desbloqueo obligatorio: debe contener "muchas gracias"
+        const hasMuchasGracias = user && allComm.some(c =>
+          c.user_id === user.id && /muchas\s+gracias/i.test(c.body || '')
+        );
+        const unlocked = Boolean(isAuthor || hasMuchasGracias);
+
+        const mp3Urls = DCG.resolverMuestrasMP3(disco);
+        const trackRows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
+        const totalDur = sumarDuraciones(disco.tracklist);
+
+        const selloParts = (disco.sello || '').split(' - ');
+        const selloNombre = selloParts.slice(0, 1).shift() || '';
+        const selloRef = selloParts.slice(1).join(' - ');
+        const selloHtml = selloNombre
+          ? tagLink(selloNombre) + (selloRef ? ` - ${DCG.esc(selloRef)}` : '')
+          : '—';
+
+        const tracklistHtml = trackRows.length ? `
+          <div class="dcg-fa-tlhead">
+            <h3>Lista de canciones</h3>
+            ${mp3Urls.length ? '<span class="dcg-fa-tlhint">🎧 Haz clic en una pista para escuchar muestra de 30s</span>' : ''}
+          </div>
+          <div>
+            ${trackRows.map((line, idx) => {
+              const p = line.split('|').map(x => x.trim());
+              const pos = p.slice(0, 1).shift() || '';
+              const tit = p.slice(1, 2).shift() || '';
+              const dur = p.slice(2, 3).shift() || '';
+              const url = mp3Urls[idx] || '';
+              return `
+                <div class="dcg-fa-trow">
+                  <span style="color:#52525b;font-weight:700;">${DCG.esc(pos)}</span>
+                  <span>${url ? `<button type="button" class="dcg-fa-playcircle" data-url="${DCG.esc(url)}" data-title="${DCG.esc(tit)}">▶</button>` : ''}</span>
+                  <span style="color:#18181b;">${DCG.esc(tit)}</span>
+                  <span style="text-align:right;color:#52525b;">${DCG.esc(dur)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${totalDur ? `<div class="dcg-fa-totaldur"><span>Duración total:</span><span>${totalDur}</span></div>` : ''}
+        ` : '';
+
+        const dlButtonHtml = unlocked
+          ? `<a href="${DCG.esc(disco.link_descarga)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-dl-open">🔓 Descargar</a>`
+          : `<button type="button" class="dcg-fa-bigbtn dcg-btn-dl-lock" id="dcg-locked-btn">🔒 Descargar</button>`;
+        const commentsHtml = allComm.map(c => {
+          const canDel = isStaff || (user && c.user_id === user.id);
+          return `
+            <div class="dcg-comment-card">
+              <div class="dcg-comment-body">${DCG.renderRichText(c.body)}</div>
+              <div class="dcg-comment-footer">
+                <div>
+                  Escrito por <a href="paginas.html?v=perfil&u=${encodeURIComponent(c.profiles?.username || '')}" style="font-weight:800;color:#dc2626;">${DCG.esc(c.profiles?.username || 'Miembro')}</a>
+                  • ${DCG.formatDate(c.created_at)}
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${user ? `<button type="button" class="dcg-pill-btn" onclick="DCGQuote('${DCG.esc(c.profiles?.username || '')}', ${c.id})">Citar</button>` : ''}
+                  ${canDel ? `<button type="button" class="dcg-pill-btn" style="color:#dc2626;" onclick="DCGDelComment(${c.id})">Eliminar</button>` : ''}
+                </div>
+              </div>
             </div>
-            <span style="color:#52525b;font-size:12px;font-weight:700;">${DCG.esc(dur)}</span>
+          `;
+        }).join('') || '<div style="color:#6b7280;font-size:12px;padding:6px 0;">Aún no hay comentarios. Escribe <strong>"Muchas gracias"</strong> abajo para desbloquear la descarga.</div>';
+
+        const commentFormHtml = user ? `
+          <form id="dcg-comm-form" style="margin-top:12px;background:#f8fafc;padding:12px;border:1px solid #e2e8f0;border-radius:5px;">
+            <div style="font-weight:800;font-size:11.5px;margin-bottom:6px;text-transform:uppercase;">
+              Deja tu agradecimiento (escribe obligatoriamente <span style="color:#dc2626;">"Muchas gracias"</span> para desbloquear la descarga)
+            </div>
+            <textarea id="dcg-comm-text" rows="3" placeholder="Muchas gracias por compartir este discazo..." required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-family:inherit;margin-bottom:8px;"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <span id="dcg-comm-err" style="color:#dc2626;font-size:11.5px;font-weight:700;"></span>
+              <button type="submit" class="dcg-fa-bigbtn dcg-btn-dl-open">Publicar Comentario</button>
+            </div>
+          </form>
+        ` : `
+          <div style="margin-top:12px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:5px;text-align:center;">
+            <strong>Inicia sesión o regístrate</strong> para escribir <em>"Muchas gracias"</em> y desbloquear la descarga.
+            <button type="button" class="dcg-top-btn red" style="margin-left:8px;" onclick="DCG.openAuthModal('login')">Entrar</button>
           </div>
         `;
-      }).join('');
 
-      mount.innerHTML = `
-        <div class="dcg-card-top">
-          <div class="dcg-cover-box">
-            ${mp3Urls.length ? '<span class="dcg-audio-badge">🎧 AUDIO</span>' : ''}
-            <img src="${DCG.esc(disco.portada)}" alt="${DCG.esc(disco.titulo)}" class="dcg-cover-img">
-            ${logo ? `<div style="text-align:center;margin-top:10px;"><img src="${DCG.esc(logo)}" alt="" style="max-height:42px;max-width:150px;"></div>` : ''}
-          </div>
-
-          <div class="dcg-info-col">
-            <h1 class="dcg-disco-title">${DCG.esc(disco.artista)} — ${DCG.esc(disco.titulo)}</h1>
-
-            <table class="dcg-meta-table">
-              <tr><td class="dcg-meta-label">Sello / Catálogo</td><td>${DCG.esc(disco.sello || '—')}</td></tr>
-              <tr><td class="dcg-meta-label">Formato</td><td><strong>${DCG.esc(disco.tipo_ripeo || 'VINILO')}</strong> ${disco.formato_fisico ? `(${DCG.esc(disco.formato_fisico)})` : ''} • ${DCG.esc(disco.bitrate || 'MP3 320 kbps')}</td></tr>
-              <tr><td class="dcg-meta-label">País / Año</td><td>${DCG.esc(disco.pais || '—')} • <strong>${DCG.esc(disco.fecha_completa || disco.anio || '—')}</strong></td></tr>
-              <tr><td class="dcg-meta-label">Género / Estilo</td><td>${DCG.esc([disco.generos, disco.estilos].filter(Boolean).join(' / ') || '—')}</td></tr>
-              ${disco.saga ? `<tr><td class="dcg-meta-label">Saga / Serie</td><td>${DCG.esc(disco.saga)}</td></tr>` : ''}
-              <tr><td class="dcg-meta-label">Aportado por</td><td><a href="paginas.html?v=perfil&u=${encodeURIComponent(disco.profiles?.username || '')}" style="color:#dc2626;font-weight:700;">${DCG.esc(disco.profiles?.username || 'Admin')}</a> • ${DCG.formatDate(disco.created_at)}</td></tr>
-            </table>
-
-            <div class="dcg-actions-row">
-              <button type="button" id="dcg-dl-btn" class="dcg-dl-locked">🔒 Descargar Disco</button>
-              <button type="button" id="dcg-like-disco-btn" class="dcg-pill-btn">👍 <span id="dcg-disco-likes">0</span></button>
-              ${disco.link_discogs ? `<a href="${DCG.esc(disco.link_discogs)}" target="_blank" rel="noopener" class="dcg-pill-btn">💿 Discogs</a>` : ''}
-              ${disco.link_youtube ? `<a href="${DCG.esc(disco.link_youtube)}" target="_blank" rel="noopener" class="dcg-pill-btn">▶ YouTube</a>` : ''}
-              <button type="button" id="dcg-share-btn" class="dcg-pill-btn">🔗 Compartir</button>
-              ${canEdit ? `<a href="publicar.html?edit=${disco.id}" class="dcg-pill-btn" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;">✏️ Editar Ficha</a>` : ''}
+        mount.innerHTML = `
+          <article class="dcg-fa-sheet">
+            <div class="dcg-fa-topgrid">
+              <div class="dcg-fa-covwrap">
+                <img src="${DCG.esc(disco.portada)}" alt="${DCG.esc(disco.titulo)}">
+                ${mp3Urls.length ? '<span class="dcg-fa-audiotag">🎧 AUDIO</span>' : ''}
+              </div>
+              <div>
+                <h1 class="dcg-fa-headtitle">${tagLink(disco.artista)} - ${DCG.esc(disco.titulo)}</h1>
+                <div class="dcg-fa-infolist">
+                  <div class="lbl">Sello:</div><div>${selloHtml}</div>
+                  <div class="lbl">Formato:</div><div>${tagListLinks(disco.formato_fisico) || DCG.esc(disco.tipo_ripeo)}</div>
+                  <div class="lbl">País:</div><div>${tagLink(disco.pais) || '—'}</div>
+                  <div class="lbl">Publicado:</div><div>${tagLink(disco.anio) || '—'}</div>
+                  <div class="lbl">Género:</div><div>${tagListLinks(disco.generos) || '—'}</div>
+                  <div class="lbl">Estilo:</div><div>${tagListLinks(disco.estilos) || '—'}</div>
+                  ${disco.saga ? `<div class="lbl">Saga:</div><div>${tagLink(disco.saga)}</div>` : ''}
+                </div>
+              </div>
+              <div class="dcg-fa-sidebox">
+                ${tipoBoxHtml(disco.tipo_ripeo)}
+                <div class="dcg-fa-pillstat">MP3</div>
+                <div class="dcg-fa-pillstat comm">${allComm.length}</div>
+                <button type="button" id="dcg-like-btn" class="dcg-fa-pillstat like ${myLike ? 'active' : ''}">${likesCount || 0} 👍</button>
+              </div>
             </div>
 
-            ${trackRows.length ? `
-              <div class="dcg-tracklist-box">
-                <div class="dcg-tracklist-head">
-                  <span>LISTA DE PISTAS (${trackRows.length})</span>
-                  <span>${totalDurTxt ? 'Duración total: ' + totalDurTxt : ''}</span>
-                </div>
-                ${tracksHtml}
+            ${tracklistHtml}
+
+            ${disco.credits ? `<div style="margin-top:12px;font-size:12px;color:#3f3f46;"><strong>Créditos:</strong> ${DCG.esc(disco.credits)}</div>` : ''}
+            ${disco.notes ? `<div style="margin-top:6px;font-size:12px;color:#3f3f46;"><strong>Notas:</strong> ${DCG.esc(disco.notes)}</div>` : ''}
+
+            <div class="dcg-fa-actionbar">
+              <div class="dcg-fa-actleft">
+                ${disco.ref_discogs ? `<span style="font-size:12px;color:#3f3f46;font-weight:700;margin-right:4px;">Ref.Discogs:${DCG.esc(disco.ref_discogs)}</span>` : ''}
+                <button type="button" class="dcg-fa-smbtn" id="dcg-copy-ref">Copiar</button>
+                <button type="button" class="dcg-fa-smbtn" id="dcg-share-btn">Compartir</button>
+                <button type="button" class="dcg-fa-smbtn" id="dcg-report-btn">⚠ Reportar</button>
+                ${(isAuthor || isStaff) ? `<a href="publicar.html?edit=${disco.id}" class="dcg-fa-smbtn">✏️ Editar</a>` : ''}
+                ${(isAuthor || isStaff) ? `<button type="button" class="dcg-fa-smbtn" style="color:#dc2626;" id="dcg-del-disco">🗑️ Borrar</button>` : ''}
               </div>
-            ` : ''}
-          </div>
-        </div>
-      `;
-      // Reproductor de muestras MP3 (30s máx)
-      const audioEl = new Audio();
-      const playerBar = document.getElementById('dcg-player-bar');
-      const playerTitle = document.getElementById('dcg-player-title');
-      const playerToggle = document.getElementById('dcg-player-toggle');
-      const playerFill = document.getElementById('dcg-player-fill');
-      const playerTime = document.getElementById('dcg-player-time');
-      let activeBtn = null;
+              <div class="dcg-fa-actright">
+                ${disco.link_youtube ? `<a href="${DCG.esc(disco.link_youtube)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</a>` : ''}
+                ${dlButtonHtml}
+                ${disco.link_discogs ? `<a href="${DCG.esc(disco.link_discogs)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-discogs">Ver en Discogs</a>` : ''}
+              </div>
+            </div>
+          </article>
 
-      function playSample(btn) {
-        const idx = Number(btn.dataset.idx);
-        const url = mp3Urls[idx];
-        if (!url) {
-          window.open(btn.dataset.yt, '_blank');
-          return;
-        }
-        if (activeBtn && activeBtn !== btn) {
-          activeBtn.textContent = '▶';
-          activeBtn.classList.remove('playing');
-        }
-        activeBtn = btn;
-        audioEl.src = url;
-        audioEl.play().then(() => {
-          btn.textContent = '⏸';
-          btn.classList.add('playing');
-          playerTitle.textContent = `${disco.artista} — ${btn.dataset.song} (Muestra 30s)`;
-          playerToggle.textContent = '⏸';
-          playerBar.classList.add('active');
-        }).catch(() => {
-          window.open(btn.dataset.yt, '_blank');
-        });
-      }
+          <section class="dcg-comments-section">
+            <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;">💬 Comentarios y Agradecimientos (${allComm.length})</h3>
+            ${commentsHtml}
+            ${commentFormHtml}
+          </section>
+        `;
 
-      document.querySelectorAll('.dcg-play-btn').forEach(btn => {
-        btn.onclick = () => {
-          if (activeBtn === btn && !audioEl.paused) {
-            audioEl.pause();
-            btn.textContent = '▶';
-            btn.classList.remove('playing');
-            playerToggle.textContent = '▶';
-          } else {
-            playSample(btn);
-          }
-        };
-      });
-
-      audioEl.addEventListener('timeupdate', () => {
-        const cur = audioEl.currentTime;
-        if (cur >= 30) {
-          audioEl.pause();
-          audioEl.currentTime = 0;
-          if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
-          playerToggle.textContent = '▶';
-          return;
-        }
-        playerFill.style.width = `${Math.min(100, (cur / 30) * 100)}%`;
-        playerTime.textContent = `0:${String(Math.floor(cur)).padStart(2, '0')}`;
-      });
-
-      playerToggle.onclick = () => {
-        if (audioEl.paused) { audioEl.play(); playerToggle.textContent = '⏸'; if (activeBtn) activeBtn.textContent = '⏸'; }
-        else { audioEl.pause(); playerToggle.textContent = '▶'; if (activeBtn) activeBtn.textContent = '▶'; }
-      };
-
-      document.getElementById('dcg-player-close').onclick = () => {
-        audioEl.pause();
-        playerBar.classList.remove('active');
-        if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
-      };
-
-      document.getElementById('dcg-share-btn').onclick = () => {
-        navigator.clipboard?.writeText(window.location.href);
-        alert('Enlace del disco copiado al portapapeles.');
-      };
-
-      // Likes del disco
-      async function refreshDiscoLikes() {
-        const { data: lk } = await sb.from('likes').select('*').eq('disco_id', discoId);
-        const list = lk || [];
-        document.getElementById('dcg-disco-likes').textContent = list.length;
-        const btn = document.getElementById('dcg-like-disco-btn');
-        const mine = user && list.find(x => x.user_id === user.id);
-        btn.classList.toggle('liked', !!mine);
-        btn.onclick = async () => {
-          if (!user) { DCG.openAuthModal('login'); return; }
-          if (mine) await sb.from('likes').delete().eq('id', mine.id);
-          else await sb.from('likes').insert({ user_id: user.id, disco_id: discoId });
-          refreshDiscoLikes();
-        };
-      }
-      refreshDiscoLikes();
-
-      // Comentarios y desbloqueo de descarga
-      const commBox = document.getElementById('dcg-comments-box');
-      const commList = document.getElementById('dcg-comments-list');
-      const replyArea = document.getElementById('dcg-reply-area');
-      commBox.style.display = 'block';
-
-      async function loadComments() {
-        const { data: comms } = await sb
-          .from('comments')
-          .select('*, profiles:user_id(username, avatar_url, role)')
-          .eq('disco_id', discoId)
-          .order('id', { ascending: true });
-
-        const list = comms || [];
-        document.getElementById('dcg-comm-count').textContent = `COMENTARIOS (${list.length})`;
-
-        const unlocked = user && (
-          user.id === disco.user_id ||
-          (profile && ['admin', 'mod'].includes(profile.role)) ||
-          list.some(c => c.user_id === user.id && DCG.esComentarioValido(c.content))
-        );
-
-        const dlBtn = document.getElementById('dcg-dl-btn');
-        if (unlocked) {
-          dlBtn.className = 'dcg-dl-unlocked';
-          dlBtn.innerHTML = '⬇️ Descargar Disco';
-          dlBtn.onclick = () => window.open(disco.link_descarga, '_blank', 'noopener');
-        } else {
-          dlBtn.className = 'dcg-dl-locked';
-          dlBtn.innerHTML = '🔒 Descargar Disco';
-          dlBtn.onclick = () => {
+        // Eventos de botones
+        const lockedBtn = document.getElementById('dcg-locked-btn');
+        if (lockedBtn) {
+          lockedBtn.onclick = () => {
             if (!user) { DCG.openAuthModal('login'); return; }
-            alert('Para desbloquear la descarga, deja un comentario con al menos 2 palabras de 6 letras (ej: "Muchas gracias").');
-            document.getElementById('dcg-comm-input')?.focus();
+            alert('Para desbloquear la descarga debes escribir obligatoriamente "Muchas gracias" en los comentarios.');
+            const ta = document.getElementById('dcg-comm-text');
+            if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
           };
         }
 
-        commList.innerHTML = list.length
-          ? list.map(c => {
-              const uName = c.profiles?.username || 'Usuario';
-              const canDel = user && (user.id === c.user_id || (profile && ['admin', 'mod'].includes(profile.role)));
-              return `
-                <div class="dcg-comment-card">
-                  <div class="dcg-comment-body">${DCG.renderRichText(c.content)}</div>
-                  <div class="dcg-comment-footer">
-                    <div>
-                      <a href="paginas.html?v=perfil&u=${encodeURIComponent(uName)}" style="color:#dc2626;font-weight:700;">${DCG.esc(uName)}</a>
-                      <span> • ${DCG.formatDate(c.created_at)}</span>
-                    </div>
-                    <div style="display:flex;gap:6px;">
-                      <button type="button" class="dcg-pill-btn" style="padding:3px 8px;font-size:11px;" onclick="DCG_quote('${DCG.esc(uName)}', ${c.id})">❝ Citar</button>
-                      ${canDel ? `<button type="button" class="dcg-pill-btn" style="padding:3px 8px;font-size:11px;color:#dc2626;" onclick="DCG_delComm(${c.id})">✕ Borrar</button>` : ''}
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')
-          : '<div style="color:#6b7280;font-size:12.5px;padding:8px 0;">Aún no hay comentarios. ¡Sé el primero en agradecer este aporte!</div>';
-
-        window.DCG_quote = (author, cid) => {
-          const item = list.find(x => x.id === cid);
-          const ta = document.getElementById('dcg-comm-input');
-          if (!ta || !item) return;
-          ta.value += `[quote="${author}"]${item.content}[/quote]\n`;
-          ta.focus();
+        document.getElementById('dcg-copy-ref').onclick = () => {
+          navigator.clipboard.writeText(disco.ref_discogs || `${disco.artista} - ${disco.titulo}`);
+          alert('Referencia copiada al portapapeles.');
         };
 
-        window.DCG_delComm = async (cid) => {
+        document.getElementById('dcg-share-btn').onclick = () => {
+          navigator.clipboard.writeText(window.location.href);
+          alert('Enlace de la ficha copiado para compartir.');
+        };
+
+        document.getElementById('dcg-report-btn').onclick = () => {
+          if (!user) { DCG.openAuthModal('login'); return; }
+          DCG.openPMModal('L3G3Nd');
+        };
+
+        document.getElementById('dcg-like-btn').onclick = async () => {
+          if (!user) { DCG.openAuthModal('login'); return; }
+          if (myLike) await sb.from('likes').delete().eq('id', myLike.id);
+          else await sb.from('likes').insert({ disco_id: discoId, user_id: user.id });
+          renderFull();
+        };
+
+        const delBtn = document.getElementById('dcg-del-disco');
+        if (delBtn) {
+          delBtn.onclick = async () => {
+            if (!confirm('¿Eliminar este disco definitivamente?')) return;
+            await sb.from('discos').delete().eq('id', discoId);
+            window.location.href = 'index.html';
+          };
+        }
+
+        const cForm = document.getElementById('dcg-comm-form');
+        if (cForm) {
+          cForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const txt = document.getElementById('dcg-comm-text').value.trim();
+            const errEl = document.getElementById('dcg-comm-err');
+            if (!/muchas\s+gracias/i.test(txt)) {
+              errEl.textContent = 'Debes escribir obligatoriamente "Muchas gracias" para publicar y desbloquear la descarga.';
+              return;
+            }
+            const { error: cErr } = await sb.from('comments').insert({ disco_id: discoId, user_id: user.id, body: txt });
+            if (cErr) { errEl.textContent = cErr.message; return; }
+            renderFull();
+          };
+        }
+
+        window.DCGQuote = (author, id) => {
+          const found = allComm.find(x => x.id === id);
+          const ta = document.getElementById('dcg-comm-text');
+          if (found && ta) {
+            ta.value = `[quote="${author}"]${found.body}[/quote]\nMuchas gracias `;
+            ta.focus();
+          }
+        };
+
+        window.DCGDelComment = async (id) => {
           if (!confirm('¿Borrar este comentario?')) return;
-          await sb.from('comments').delete().eq('id', cid);
-          loadComments();
+          await sb.from('comments').delete().eq('id', id);
+          renderFull();
+        };
+
+        bindAudioPlayer();
+      }
+
+      // Reproductor MP3 limitado a 30 segundos
+      const audio = new Audio();
+      let activeBtn = null;
+      function bindAudioPlayer() {
+        const bar = document.getElementById('dcg-player-bar');
+        const titleEl = document.getElementById('dcg-player-title');
+        const toggleBtn = document.getElementById('dcg-player-toggle');
+        const fillEl = document.getElementById('dcg-player-fill');
+        const timeEl = document.getElementById('dcg-player-time');
+
+        document.querySelectorAll('.dcg-fa-playcircle').forEach(btn => {
+          btn.onclick = () => {
+            const url = btn.dataset.url;
+            if (activeBtn === btn && !audio.paused) {
+              audio.pause();
+              btn.textContent = '▶';
+              btn.classList.remove('playing');
+              toggleBtn.textContent = '▶ Reanudar';
+              return;
+            }
+            if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+            activeBtn = btn;
+            audio.src = url;
+            audio.currentTime = 0;
+            audio.play().catch(() => alert('No se pudo cargar la muestra MP3 de esta pista.'));
+            btn.textContent = '❚❚';
+            btn.classList.add('playing');
+            titleEl.textContent = `🎧 ${disco.artista} — ${btn.dataset.title} (Muestra 30s)`;
+            bar.classList.add('active');
+            toggleBtn.textContent = '⏸ Pausar';
+          };
+        });
+        toggleBtn.onclick = () => {
+          if (audio.paused) { audio.play(); toggleBtn.textContent = '⏸ Pausar'; }
+          else { audio.pause(); toggleBtn.textContent = '▶ Reanudar'; }
+        };
+
+        document.getElementById('dcg-player-close').onclick = () => {
+          audio.pause();
+          bar.classList.remove('active');
+          if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+        };
+
+        audio.ontimeupdate = () => {
+          if (audio.currentTime >= 30) {
+            audio.pause();
+            audio.currentTime = 0;
+            if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+            toggleBtn.textContent = '▶ Repetir';
+          }
+          const pct = Math.min(100, (audio.currentTime / 30) * 100);
+          fillEl.style.width = pct + '%';
+          timeEl.textContent = `0:${String(Math.floor(audio.currentTime)).padStart(2, '0')} / 0:30`;
         };
       }
 
-      if (!user) {
-        replyArea.innerHTML = `
-          <div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;padding:12px 16px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <span><strong>🔒 Modo Invitado:</strong> Inicia sesión o regístrate para comentar y desbloquear la descarga.</span>
-            <button type="button" class="dcg-top-btn red" onclick="DCG.openAuthModal('login')">Iniciar Sesión</button>
-          </div>
-        `;
-      } else {
-        const isStaff = profile && ['admin', 'mod'].includes(profile.role);
-        replyArea.innerHTML = `
-          <form id="dcg-comm-form" style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-              <strong style="font-size:12px;">Dejar un comentario como ${DCG.esc(profile?.username || '')}</strong>
-              <div style="display:flex;gap:6px;">
-                <button type="button" id="dcg-auto-thanks" class="dcg-pill-btn" style="padding:3px 9px;font-size:11px;">⚡ Respuesta Rápida</button>
-                ${isStaff ? `<button type="button" class="dcg-pill-btn" style="padding:3px 9px;font-size:11px;color:#dc2626;" onclick="document.getElementById('dcg-comm-input').value+='[adm] [/adm]'">[adm]</button>` : ''}
-                ${isStaff ? `<button type="button" class="dcg-pill-btn" style="padding:3px 9px;font-size:11px;color:#15803d;" onclick="document.getElementById('dcg-comm-input').value+='[mod] [/mod]'">[mod]</button>` : ''}
-              </div>
-            </div>
-            <textarea id="dcg-comm-input" rows="3" placeholder="Escribe tu comentario (mínimo 2 palabras de 6 letras para desbloquear la descarga)..." required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-family:inherit;margin-bottom:8px;"></textarea>
-            <button type="submit" class="dcg-dl-unlocked">Publicar Comentario</button>
-          </form>
-        `;
-
-        document.getElementById('dcg-auto-thanks').onclick = () => {
-          document.getElementById('dcg-comm-input').value = 'Muchas gracias por compartir esta excelente edición.';
-        };
-
-        document.getElementById('dcg-comm-form').onsubmit = async (e) => {
-          e.preventDefault();
-          const txt = document.getElementById('dcg-comm-input').value.trim();
-          if (!txt) return;
-          await sb.from('comments').insert({ disco_id: discoId, user_id: user.id, content: txt });
-          document.getElementById('dcg-comm-input').value = '';
-          loadComments();
-        };
-      }
-
-      await loadComments();
-
-      // Discos similares
-      const { data: sim } = await sb
-        .from('discos')
-        .select('id, artista, titulo, portada, anio')
-        .neq('id', discoId)
-        .limit(6);
-
-      if (sim && sim.length) {
-        const relBox = document.getElementById('dcg-related-box');
-        relBox.style.display = 'block';
-        document.getElementById('dcg-related-grid').innerHTML = sim.map(s => `
-          <a href="disco.html?id=${s.id}" class="dcg-rel-card">
-            <img src="${DCG.esc(s.portada)}" alt="">
-            <div style="font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(s.artista)}</div>
-            <div style="font-size:11px;color:#52525b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(s.titulo)} (${DCG.esc(s.anio || '')})</div>
-          </a>
-        `).join('');
-      }
+      await renderFull();
     })();
   </script>
 </body>
