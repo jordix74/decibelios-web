@@ -399,7 +399,7 @@ window.DCG = (function() {
     if (!rawIn || !rows.length) return [];
 
     const SL = String.fromCharCode(47);
-    const rawHost = 'https:' + SL + SL + 'https://githubusercontent.com' + SL;
+    const rawHost = 'https:' + SL + SL + 'raw.' + 'github' + 'usercontent.com' + SL;
     let baseFolder = '';
 
     const mCdn = rawIn.match(/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/i);
