@@ -232,8 +232,10 @@
           ).join(', ');
           const selloEsc = DCG.esc(selloSolo).replace(/'/g, "\\'");
           const lastComm = (comments || []).find(c => c.disco_id === d.id);
-          const isRecentComm = lastComm && (Date.now() - new Date(lastComm.created_at).getTime()) < 48 * 3600 * 1000;
-          const rowBgStyle = isRecentComm ? 'style="background-color:#fefce8;" title="Actividad reciente en comentarios"' : '';
+          const seenId = Number(localStorage.getItem('dcg_seen_comm_' + d.id) || 0);
+          const hasUnreadComm = lastComm && Number(lastComm.id) > seenId;
+          const rowBgStyle = hasUnreadComm ? 'style="background-color:#fefce8;" title="Nuevo comentario sin leer"' : '';
+
 
           return `
             <tr ${rowBgStyle}>
