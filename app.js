@@ -106,20 +106,17 @@ window.DCG = (function() {
       host.innerHTML = `
         <header class="dcg-header">
           <div class="dcg-header-snow" id="dcg-snow-box"></div>
-          <div class="dcg-logo-wrap">
-            <h1 class="dcg-logo-title">DECI<span>BELIOS</span></h1>
-            <div class="dcg-logo-sub">ARCHIVO MUSICAL • VINILO • CD • CASSETTE • EDICIONES DE COLECCIÓN</div>
-          </div>
-          <div style="position:relative;z-index:2;display:flex;gap:8px;align-items:center;">
-            <button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar sintonía de Decibelios">
-              <span class="dcg-eq"><span></span><span></span><span></span></span>
-              <span id="dcg-radio-label">SINTONÍA</span>
-            </button>
-          </div>
+          <a href="index.html" class="dcg-logo-center">
+            <img src="https://servimg.com" alt="DECIBELIOS" class="dcg-logo-img">
+          </a>
+          <button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar sintonía de Decibelios">
+            <span class="dcg-eq"><span></span><span></span><span></span></span>
+            <span id="dcg-radio-label">SINTONÍA</span>
+          </button>
         </header>
         <nav class="decibelios-nav">
           <div class="decibelios-nav-links">
-            <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Catálogo</a>
+            <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
             <a href="publicar.html" class="${activePage === 'publicar' ? 'active' : ''}">+ Publicar Disco</a>
             <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
             <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
@@ -131,6 +128,7 @@ window.DCG = (function() {
       iniciarDestellosCabecera();
       iniciarSintoniaRadio();
     }
+
 
     if (!document.getElementById('dcg-footer-box')) {
       const ft = document.createElement('footer');
