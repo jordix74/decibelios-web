@@ -398,20 +398,20 @@ window.DCG = (function() {
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (!rawIn || !rows.length) return [];
 
+    const SL = String.fromCharCode(47);
+    const rawHost = 'https:' + SL + SL + 'https://githubusercontent.com' + SL;
     let baseFolder = '';
 
-    // 1. Si pegas enlace de jsDelivr (cdn.jsdelivr.net/gh/user/repo@branch/carpeta/)
     const mCdn = rawIn.match(/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/i);
     if (mCdn) {
       const cleanFolder = mCdn[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-      baseFolder = 'https://raw.' + 'https://githubusercontent.com' + `${mCdn[1]}/${mCdn[2]}/${mCdn[3]}/${cleanFolder}/`;
+      baseFolder = rawHost + `${mCdn[1]}/${mCdn[2]}/${mCdn[3]}/${cleanFolder}/`;
     } else {
-      // 2. Si pegas enlace normal de GitHub o https://githubusercontent.com
       const mGh = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:tree|blob)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i)
                || rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i);
       if (mGh) {
         const cleanFolder = mGh[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-        baseFolder = 'https://raw.' + 'https://githubusercontent.com' + `${mGh[1]}/${mGh[2]}/${mGh[3]}/${cleanFolder}/`;
+        baseFolder = rawHost + `${mGh[1]}/${mGh[2]}/${mGh[3]}/${cleanFolder}/`;
       }
     }
 
@@ -437,6 +437,7 @@ window.DCG = (function() {
 
     return [];
   }
+
 
   return {
     sb,
