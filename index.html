@@ -17,7 +17,6 @@
 
     <main class="dcg-main-box">
       <div class="dcg-filter-bar">
-        <span id="dcg-total-counter" style="background:#18181b;color:#ffffff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:3px;white-space:nowrap;">Total Discos: 0</span>
         <input type="text" id="dcg-q" class="dcg-search-input" style="flex:1 1 140px;max-width:200px;" placeholder="Buscar artista, álbum, sello...">
         <select id="dcg-f-fmt" class="dcg-filter-select">
           <option value="">Todos los formatos</option>
@@ -115,11 +114,15 @@
       allDiscos = discos || [];
       const allComments = comments || [];
 
-      allComments.forEach(c => {
+           allComments.forEach(c => {
         commentsByDisco[c.disco_id] = (commentsByDisco[c.disco_id] || 0) + 1;
       });
 
-      document.getElementById('dcg-total-counter').textContent = 'Total Discos: ' + allDiscos.length;
+      const counterEl = document.getElementById('dcg-total-counter');
+      if (counterEl) {
+        counterEl.textContent = 'Total Discos: ' + allDiscos.length;
+        counterEl.style.display = 'inline-block';
+      }
 
       // Rellenar selectores dinámicos (Artistas, Años, Estilos, Sellos, Sagas)
       const artistas = [...new Set(allDiscos.map(d => (d.artista || '').trim()).filter(Boolean))].sort();
