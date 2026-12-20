@@ -120,9 +120,10 @@
 
       const counterEl = document.getElementById('dcg-total-counter');
       if (counterEl) {
-        counterEl.textContent = 'Total Discos: ' + allDiscos.length;
-        counterEl.style.display = 'inline-block';
+        counterEl.innerHTML = `📊 Total Discos: <span style="color:#dc2626;font-weight:900;">${allDiscos.length}</span>`;
+        counterEl.style.display = 'inline-flex';
       }
+
 
       // Rellenar selectores dinámicos (Artistas, Años, Estilos, Sellos, Sagas)
       const artistas = [...new Set(allDiscos.map(d => (d.artista || '').trim()).filter(Boolean))].sort();
