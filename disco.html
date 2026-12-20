@@ -277,7 +277,7 @@
         if (lockedBtn) {
           lockedBtn.onclick = () => {
             if (!user) { DCG.openAuthModal('login'); return; }
-            alert('Para desbloquear la descarga debes escribir obligatoriamente "Muchas gracias" en los comentarios.');
+            alert('Debes escribir "Muchas gracias" para desbloquear la descarga.');
             const ta = document.getElementById('dcg-comm-text');
             if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
           };
@@ -321,7 +321,7 @@
             const txt = document.getElementById('dcg-comm-text').value.trim();
             const errEl = document.getElementById('dcg-comm-err');
             if (!/muchas\s+gracias/i.test(txt)) {
-              errEl.textContent = 'Debes escribir obligatoriamente "Muchas gracias" para publicar y desbloquear la descarga.';
+            errEl.textContent = 'Debes escribir "Muchas gracias" para desbloquear la descarga.';
               return;
             }
             const { error: cErr } = await sb.from('comments').insert({ disco_id: discoId, user_id: user.id, body: txt });
