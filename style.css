@@ -1220,8 +1220,8 @@ a:hover {
 .dcg-footer,
 .decibelios-footer,
 footer {
-  max-width: 1180px !important;
-  width: calc(100% - 24px) !important;
+  max-width: 1120px !important;
+  width: calc(100% - 32px) !important;
   margin: 0 auto 24px auto !important;
   background: #18181b !important;
   color: #d4d4d8 !important;
@@ -1230,6 +1230,7 @@ footer {
   padding: 14px 16px !important;
   box-sizing: border-box !important;
 }
+
 .dcg-banner,
 .decibelios-banner,
 header,
