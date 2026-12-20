@@ -231,9 +231,13 @@
             `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${DCG.esc(tag).replace(/'/g, "\\'")}');" style="color:#52525b;text-decoration:none;" onmouseover="this.style.color='#dc2626';this.style.textDecoration='underline'" onmouseout="this.style.color='#52525b';this.style.textDecoration='none'">${DCG.esc(tag)}</a>`
           ).join(', ');
           const selloEsc = DCG.esc(selloSolo).replace(/'/g, "\\'");
+          const lastComm = (comments || []).find(c => c.disco_id === d.id);
+          const isRecentComm = lastComm && (Date.now() - new Date(lastComm.created_at).getTime()) < 48 * 3600 * 1000;
+          const rowBgStyle = isRecentComm ? 'style="background-color:#fefce8;" title="Actividad reciente en comentarios"' : '';
 
           return `
-            <tr>
+            <tr ${rowBgStyle}>
+          
               <td style="text-align:center;">${getTipoBox(d.tipo_ripeo)}</td>
               <td style="text-align:center;">
                 <a href="disco.html?id=${d.id}" style="position:relative;display:inline-block;">
