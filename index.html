@@ -17,7 +17,7 @@
 
     <main class="dcg-main-box">
       <div class="dcg-filter-bar">
-        <input type="text" id="dcg-q" class="dcg-search-input" style="flex:1 1 140px;max-width:200px;" placeholder="Buscar artista, álbum, sello...">
+        <input type="text" id="dcg-q" class="dcg-search-input" style="flex:1 1 120px;max-width:145px;" placeholder="Buscar artista, álbum, sello...">
         <select id="dcg-f-fmt" class="dcg-filter-select">
           <option value="">Todos los formatos</option>
           <option value="VINILO">Vinilo</option>
@@ -221,9 +221,16 @@
           const logoUrl = d.logo_sello || DCG.buscarLogoSello(d.sello);
           const selloSolo = (d.sello || '').split(' - ')[0].trim();
           const tituloCompleto = `${d.artista || ''} - ${d.titulo || ''}${d.anio ? ' (' + d.anio + ')' : ''}${selloSolo ? ' ' + selloSolo : ''}`;
-          const subInfo = [d.artista, selloSolo, d.anio, d.generos, d.estilos].filter(Boolean).join(', ');
           const hasAudio = Boolean(d.archive_url);
           const uploaderName = d.profiles?.username || 'Admin';
+          const rawTags = [d.artista, selloSolo, d.anio, ...(d.generos || '').split(','), ...(d.estilos || '').split(',')]
+            .map(t => (t || '').trim())
+            .filter(Boolean);
+          const uniqueTags = [...new Set(rawTags)];
+          const tagsLinksHtml = uniqueTags.map(tag =>
+            `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${DCG.esc(tag).replace(/'/g, "\\'")}');" style="color:#52525b;text-decoration:none;" onmouseover="this.style.color='#dc2626';this.style.textDecoration='underline'" onmouseout="this.style.color='#52525b';this.style.textDecoration='none'">${DCG.esc(tag)}</a>`
+          ).join(', ');
+          const selloEsc = DCG.esc(selloSolo).replace(/'/g, "\\'");
 
           return `
             <tr>
@@ -236,12 +243,14 @@
               </td>
               <td>
                 <a href="disco.html?id=${d.id}" class="dcg-fa-title">${DCG.esc(tituloCompleto)}</a>
-                <div class="dcg-fa-sub">${DCG.esc(subInfo)}</div>
+                <div class="dcg-fa-sub">${tagsLinksHtml}</div>
               </td>
               <td style="text-align:center;">
                 ${logoUrl
-                  ? `<img src="${DCG.esc(logoUrl)}" class="dcg-sello-logo" style="margin:0 auto;max-height:36px;" alt="${DCG.esc(selloSolo)}">`
-                  : `<span style="font-size:11px;color:#52525b;font-weight:700;">${DCG.esc(selloSolo || '—')}</span>`}
+                  ? `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${selloEsc}');" title="Ver todos los discos de ${DCG.esc(selloSolo)}"><img src="${DCG.esc(logoUrl)}" class="dcg-sello-logo" style="margin:0 auto;max-height:36px;cursor:pointer;" alt="${DCG.esc(selloSolo)}"></a>`
+                  : (selloSolo
+                      ? `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${selloEsc}');" style="font-size:11px;color:#52525b;font-weight:700;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#52525b'">${DCG.esc(selloSolo)}</a>`
+                      : '<span style="font-size:11px;color:#52525b;">—</span>')}
               </td>
               <td style="text-align:center;">
                 <span class="dcg-bitrate-pill">${DCG.esc(d.bitrate || 'MP3 320 kbps')}</span>
@@ -351,7 +360,15 @@
         document.getElementById('dcg-f-saga').value = '';
         applyFilters();
       });
-
+      window.DCGFilterByTag = function(tagVal) {
+        const qInput = document.getElementById('dcg-q');
+        if (qInput) {
+          qInput.value = tagVal;
+          applyFilters();
+          window.scrollTo({ top: 180, behavior: 'smooth' });
+        }
+      };
+      
       filtered = allDiscos.slice();
       renderTable();
       renderBottomModules();
