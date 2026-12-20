@@ -142,8 +142,13 @@ window.DCG = (function() {
   }
 
   function renderTopbar() {
-    const top = document.getElementById('dcg-topbar');
-    if (!top) return;
+    let top = document.getElementById('dcg-topbar');
+    if (!top) {
+      top = document.createElement('div');
+      top.id = 'dcg-topbar';
+      top.className = 'dcg-topbar';
+      document.body.prepend(top);
+    }
 
     if (!currentUser || !currentProfile) {
       top.innerHTML = `
