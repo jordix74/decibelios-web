@@ -42,25 +42,25 @@
         </select>
         <button type="button" id="dcg-btn-reset" class="dcg-btn-reset">Limpiar</button>
       </div>
-
-
+      
       <div class="dcg-table-wrap">
-        <table class="dcg-tracker-table">
+        <table class="dcg-tracker-table dcg-fa-style">
           <thead>
             <tr>
-              <th style="width:58px;">Portada</th>
-              <th>Artista / Álbum</th>
-              <th style="width:110px;">Formato</th>
-              <th style="width:125px;">Sello</th>
-              <th style="width:65px;">Año</th>
-              <th style="width:90px;text-align:center;">Actividad</th>
+              <th style="width:74px;">Tipo</th>
+              <th style="width:76px;">Portada</th>
+              <th class="th-left">Título/Información</th>
+              <th style="width:120px;">Sello</th>
+              <th style="width:125px;">Bitrate</th>
+              <th style="width:105px;">Subido por</th>
             </tr>
           </thead>
           <tbody id="dcg-tbody">
-            <tr><td colspan="6" style="text-align:center;padding:24px;color:#52525b;">Cargando catálogo de Decibelios...</td></tr>
+            <tr><td colspan="6" style="text-align:center;padding:24px;color:#52525b;">Cargando catálogo...</td></tr>
           </tbody>
         </table>
       </div>
+
 
       <div class="dcg-pagination" id="dcg-pagination"></div>
     </main>
@@ -187,6 +187,20 @@
       }
 
 
+      function getTipoBox(tipo) {
+        const t = (tipo || 'VINILO').toUpperCase();
+        if (t.includes('CD')) {
+          return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-cd"></div><div class="dcg-type-label">CD</div></div>`;
+        }
+        if (t.includes('CASSETTE') || t.includes('TAPE')) {
+          return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-tape"></div><div class="dcg-type-label">TAPE</div></div>`;
+        }
+        if (t.includes('DIGITAL') || t.includes('WEB')) {
+          return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-web"></div><div class="dcg-type-label">WEB</div></div>`;
+        }
+        return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-vinyl"></div><div class="dcg-type-label">VINYL</div></div>`;
+      }
+
       function renderTable() {
         const tbody = document.getElementById('dcg-tbody');
         const pagBox = document.getElementById('dcg-pagination');
@@ -195,7 +209,7 @@
         if (currentPage > totalPages) currentPage = totalPages;
 
         if (!total) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#52525b;">No se encontraron discos con esos filtros.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:26px;color:#52525b;">No se encontraron discos con esos filtros.</td></tr>';
           pagBox.innerHTML = '';
           return;
         }
@@ -204,38 +218,36 @@
         const slice = filtered.slice(start, start + perPage);
 
         tbody.innerHTML = slice.map(d => {
-          const logo = d.logo_sello || DCG.buscarLogoSello(d.sello);
-          const selloHtml = logo
-            ? `<img src="${DCG.esc(logo)}" alt="${DCG.esc(d.sello)}" title="${DCG.esc(d.sello)}" class="dcg-sello-logo">`
-            : `<span style="font-size:11px;font-weight:700;color:#3f3f46;">${DCG.esc((d.sello || '').split(' - ')[0])}</span>`;
-          const nComm = commentsByDisco[d.id] || 0;
-          const hasAudio = !!(d.archive_url && d.archive_url.trim());
+          const logoUrl = d.logo_sello || DCG.buscarLogoSello(d.sello);
+          const selloSolo = (d.sello || '').split(' - ')[0].trim();
+          const tituloCompleto = `${d.artista || ''} - ${d.titulo || ''}${d.anio ? ' (' + d.anio + ')' : ''}${selloSolo ? ' ' + selloSolo : ''}`;
+          const subInfo = [d.artista, selloSolo, d.anio, d.generos, d.estilos].filter(Boolean).join(', ');
+          const hasAudio = Boolean(d.archive_url);
+          const uploaderName = d.profiles?.username || 'Admin';
 
           return `
             <tr>
-              <td>
-                <a href="disco.html?id=${d.id}">
-                  <img src="${DCG.esc(d.portada)}" alt="" class="dcg-row-cover" loading="lazy">
-                </a>
-              </td>
-              <td>
-                <a href="disco.html?id=${d.id}" class="dcg-row-title-link">
-                  ${DCG.esc(d.artista)} — ${DCG.esc(d.titulo)}
-                  ${hasAudio ? '<span class="dcg-badge-new-comm" style="background:#18181b;color:#fff;border-color:#18181b;">🎧 AUDIO</span>' : ''}
-                </a>
-                <div class="dcg-row-sub">
-                  ${DCG.esc(d.generos || d.estilos || '')}
-                  ${d.profiles?.username ? ` • Subido por <strong>${DCG.esc(d.profiles.username)}</strong>` : ''}
-                </div>
-              </td>
-              <td>
-                <span class="dcg-badge-fmt ${fmtClass(d.tipo_ripeo)}">${DCG.esc(d.tipo_ripeo || 'VINILO')}</span>
-                <div class="dcg-row-sub">${DCG.esc(d.bitrate || 'MP3 320')}</div>
-              </td>
-              <td>${selloHtml}</td>
-              <td style="font-weight:700;">${DCG.esc(d.anio || '—')}</td>
+              <td style="text-align:center;">${getTipoBox(d.tipo_ripeo)}</td>
               <td style="text-align:center;">
-                <span style="font-weight:800;color:${nComm > 0 ? '#dc2626' : '#71717a'};">💬 ${nComm}</span>
+                <a href="disco.html?id=${d.id}" style="position:relative;display:inline-block;">
+                  <img src="${DCG.esc(d.portada)}" class="dcg-fa-cover" loading="lazy" alt="">
+                  ${hasAudio ? '<span style="position:absolute;bottom:2px;right:2px;background:#18181b;color:#fff;font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:2px;">🎧</span>' : ''}
+                </a>
+              </td>
+              <td>
+                <a href="disco.html?id=${d.id}" class="dcg-fa-title">${DCG.esc(tituloCompleto)}</a>
+                <div class="dcg-fa-sub">${DCG.esc(subInfo)}</div>
+              </td>
+              <td style="text-align:center;">
+                ${logoUrl
+                  ? `<img src="${DCG.esc(logoUrl)}" class="dcg-sello-logo" style="margin:0 auto;max-height:36px;" alt="${DCG.esc(selloSolo)}">`
+                  : `<span style="font-size:11px;color:#52525b;font-weight:700;">${DCG.esc(selloSolo || '—')}</span>`}
+              </td>
+              <td style="text-align:center;">
+                <span class="dcg-bitrate-pill">${DCG.esc(d.bitrate || 'MP3 320 kbps')}</span>
+              </td>
+              <td style="text-align:center;">
+                <a href="paginas.html?v=perfil&u=${encodeURIComponent(uploaderName)}" class="dcg-uploader-link">${DCG.esc(uploaderName)}</a>
               </td>
             </tr>
           `;
@@ -252,9 +264,10 @@
           <div class="dcg-page-btns">${btns}</div>
         `;
         pagBox.querySelectorAll('.dcg-page-btn').forEach(b => {
-          b.onclick = () => { currentPage = Number(b.dataset.p); renderTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+          b.onclick = () => { currentPage = Number(b.dataset.p); renderTable(); window.scrollTo({ top: 180, behavior: 'smooth' }); };
         });
       }
+
 
       // Pintar 3 módulos inferiores
       function renderBottomModules() {
