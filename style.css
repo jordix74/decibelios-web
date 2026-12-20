@@ -191,7 +191,7 @@ a:hover {
 .dcg-radio-btn {
   position: absolute;
   right: 14px;
-  bottom: 12px;
+  top: 12px;
   z-index: 5;
   background: rgba(24, 24, 27, 0.9);
   color: #ffffff;
@@ -207,6 +207,7 @@ a:hover {
   text-transform: uppercase;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
+
 
 .dcg-radio-btn:hover {
   border-color: #ef4444;
