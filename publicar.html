@@ -6,8 +6,8 @@
   <title>Publicar / Editar Disco — DECIBELIOS</title>
   <link rel="stylesheet" href="style.css">
   <script>
-  document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
-</script>
+    document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
+  </script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </head>
@@ -57,7 +57,15 @@
             <div class="dcg-field"><label>Artista *</label><input type="text" id="f-artista" required></div>
             <div class="dcg-field"><label>Título del Álbum / Maxi *</label><input type="text" id="f-titulo" required></div>
             <div class="dcg-field"><label>Sello y Catálogo (Ej: Max Music - NM 123)</label><input type="text" id="f-sello"></div>
-            <div class="dcg-field"><label>Logo del Sello (URL automática o manual)</label><input type="text" id="f-logo"></div>
+            <div class="dcg-field">
+              <label>Logo del Sello (Se guarda automáticamente para este sello)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="text" id="f-logo" placeholder="URL automática o sube imagen →">
+                <input type="file" id="f-logo-file" accept="image/*" style="display:none;">
+                <button type="button" id="f-logo-upload-btn" class="dcg-pill-btn" style="height:33px;white-space:nowrap;" title="Subir logo desde tu PC">📤 Subir</button>
+              </div>
+              <div id="f-logo-preview" style="margin-top:4px;min-height:22px;display:flex;align-items:center;gap:6px;font-size:11px;color:#15803d;font-weight:700;"></div>
+            </div>
             <div class="dcg-field">
               <label>Tipo de Ripeo / Soporte *</label>
               <select id="f-ripening">
@@ -108,15 +116,49 @@
           </div>
         </form>
       `;
-      // Detectar logo del sello automáticamente al escribir
       const inputSello = document.getElementById('f-sello');
       const inputLogo = document.getElementById('f-logo');
-      inputSello.addEventListener('blur', () => {
-        if (!inputLogo.value.trim()) {
-          const found = DCG.buscarLogoSello(inputSello.value);
-          if (found) inputLogo.value = found;
+      const logoPrev = document.getElementById('f-logo-preview');
+
+      function actualizarVistaLogo(url, esAuto = false) {
+        const cleanUrl = (url || '').trim();
+        if (!cleanUrl) {
+          logoPrev.innerHTML = '';
+          return;
+        }
+        logoPrev.innerHTML = `<img src="${DCG.esc(cleanUrl)}" style="max-height:24px;max-width:90px;object-fit:contain;border:1px solid #e4e4e7;padding:1px 4px;border-radius:3px;background:#fff;"><span>${esAuto ? '✅ Logo detectado automáticamente' : '✅ Logo listo (se guardará para futuros discos de este sello)'}</span>`;
+      }
+
+      inputSello.addEventListener('input', () => {
+        const found = DCG.buscarLogoSello(inputSello.value);
+        if (found) {
+          inputLogo.value = found;
+          actualizarVistaLogo(found, true);
         }
       });
+
+      inputLogo.addEventListener('input', () => actualizarVistaLogo(inputLogo.value, false));
+
+      // Subir logo de sello desde PC a Supabase Storage
+      const logoFileInput = document.getElementById('f-logo-file');
+      document.getElementById('f-logo-upload-btn').onclick = () => logoFileInput.click();
+      logoFileInput.onchange = async () => {
+        const file = logoFileInput.files[0];
+        if (!file) return;
+        const st = document.getElementById('dcg-pub-status');
+        st.style.color = '#1d4ed8';
+        st.textContent = 'Subiendo logo del sello...';
+        try {
+          const url = await DCG.uploadOptimizedImage(file, 'labels', 320);
+          inputLogo.value = url;
+          actualizarVistaLogo(url, false);
+          st.style.color = '#15803d';
+          st.textContent = 'Logo del sello subido. Se guardará para siempre al publicar.';
+        } catch (err) {
+          st.style.color = '#dc2626';
+          st.textContent = 'Error al subir logo: ' + err.message;
+        }
+      };
 
       // Subir portada desde PC a Supabase Storage
       const fileInput = document.getElementById('f-cover-file');
@@ -144,7 +186,6 @@
         if (!raw.trim()) return;
         const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
 
-        // Buscar línea Artista – Título
         const titleLine = lines.find(l => /\s[–-]\s/.test(l) && l.length < 140 && !/^(Label|Format|Country|Released|Genre|Style|Tracklist)/i.test(l));
         if (titleLine) {
           const parts = titleLine.split(/\s[–-]\s/);
@@ -165,7 +206,10 @@
         if (sello) {
           document.getElementById('f-sello').value = sello.replace(/\s+[–-]\s+/, ' - ');
           const logo = DCG.buscarLogoSello(sello);
-          if (logo) document.getElementById('f-logo').value = logo;
+          if (logo) {
+            inputLogo.value = logo;
+            actualizarVistaLogo(logo, true);
+          }
         }
         const fmt = getField('Format');
         if (fmt) {
@@ -190,10 +234,9 @@
 
         const mRef = raw.match(/\[r(\d+)\]/);
         if (mRef) {
-          document.getElementById('f-link-discogs').value = 'https://discogs.com' + mRef[1];
+          document.getElementById('f-link-discogs').value = 'https://www.' + 'https://discogs.com' + mRef[1];
         }
 
-        // Extraer pistas
         const parsedTracks = [];
         for (let i = 0; i < lines.length; i++) {
           const mPos = lines[i].match(/^([A-Z]?\d{1,2}|[A-Z]{1,2}\d*)$/i);
@@ -219,6 +262,7 @@
           document.getElementById('f-titulo').value = d.titulo || '';
           document.getElementById('f-sello').value = d.sello || '';
           document.getElementById('f-logo').value = d.logo_sello || '';
+          if (d.logo_sello) actualizarVistaLogo(d.logo_sello, false);
           document.getElementById('f-ripening').value = d.tipo_ripeo || 'VINILO';
           document.getElementById('f-formato').value = d.formato_fisico || '';
           document.getElementById('f-bitrate').value = d.bitrate || 'MP3 320 kbps';
@@ -237,18 +281,29 @@
         }
       }
 
-      // Guardar disco en Supabase
+      // Guardar disco en Supabase + guardar logo del sello permanentemente en label_logos
       document.getElementById('dcg-disco-form').onsubmit = async (e) => {
         e.preventDefault();
         const st = document.getElementById('dcg-pub-status');
         st.style.color = '#1d4ed8';
         st.textContent = 'Guardando disco...';
 
+        const rawSello = document.getElementById('f-sello').value.trim();
+        const cleanLabelName = rawSello.split(' - ')[0].trim();
+        const finalLogo = document.getElementById('f-logo').value.trim() || DCG.buscarLogoSello(rawSello);
+
+        if (cleanLabelName && finalLogo) {
+          await sb.from('label_logos').upsert(
+            { label_name: cleanLabelName, logo_url: finalLogo },
+            { onConflict: 'label_name' }
+          );
+        }
+
         const payload = {
           artista: document.getElementById('f-artista').value.trim(),
           titulo: document.getElementById('f-titulo').value.trim(),
-          sello: document.getElementById('f-sello').value.trim(),
-          logo_sello: document.getElementById('f-logo').value.trim() || DCG.buscarLogoSello(document.getElementById('f-sello').value),
+          sello: rawSello,
+          logo_sello: finalLogo,
           tipo_ripeo: document.getElementById('f-ripening').value,
           formato_fisico: document.getElementById('f-formato').value.trim(),
           bitrate: document.getElementById('f-bitrate').value.trim(),
