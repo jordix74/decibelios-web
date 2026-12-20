@@ -1217,7 +1217,9 @@ a:hover {
   font-size: 12px;
 }
 
-.dcg-footer {
+.dcg-footer,
+.decibelios-footer,
+footer {
   background: #18181b !important;
   color: #d4d4d8 !important;
   border-top: 2px solid #dc2626 !important;
@@ -1225,5 +1227,6 @@ a:hover {
   padding: 14px 16px !important;
   margin-top: 16px !important;
 }
+
 
 
