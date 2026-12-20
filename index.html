@@ -17,7 +17,8 @@
 
     <main class="dcg-main-box">
       <div class="dcg-filter-bar">
-        <input type="text" id="dcg-q" class="dcg-search-input" placeholder="Buscar artista, álbum, sello, referencia o estilo...">
+        <span id="dcg-total-counter" style="background:#18181b;color:#ffffff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:3px;white-space:nowrap;">Total Discos: 0</span>
+        <input type="text" id="dcg-q" class="dcg-search-input" style="flex:1 1 140px;max-width:200px;" placeholder="Buscar artista, álbum, sello...">
         <select id="dcg-f-fmt" class="dcg-filter-select">
           <option value="">Todos los formatos</option>
           <option value="VINILO">Vinilo</option>
@@ -25,14 +26,24 @@
           <option value="CASSETTE">Cassette / Tape</option>
           <option value="DIGITAL">Digital / Web</option>
         </select>
+        <select id="dcg-f-artista" class="dcg-filter-select">
+          <option value="">Todos los artistas</option>
+        </select>
         <select id="dcg-f-anio" class="dcg-filter-select">
           <option value="">Todos los años</option>
+        </select>
+        <select id="dcg-f-estilo" class="dcg-filter-select">
+          <option value="">Todos los estilos</option>
         </select>
         <select id="dcg-f-sello" class="dcg-filter-select">
           <option value="">Todos los sellos</option>
         </select>
+        <select id="dcg-f-saga" class="dcg-filter-select">
+          <option value="">Todas las sagas</option>
+        </select>
         <button type="button" id="dcg-btn-reset" class="dcg-btn-reset">Limpiar</button>
       </div>
+
 
       <div class="dcg-table-wrap">
         <table class="dcg-tracker-table">
@@ -108,15 +119,35 @@
         commentsByDisco[c.disco_id] = (commentsByDisco[c.disco_id] || 0) + 1;
       });
 
-      // Rellenar selectores de Año y Sello
+      document.getElementById('dcg-total-counter').textContent = 'Total Discos: ' + allDiscos.length;
+
+      // Rellenar selectores dinámicos (Artistas, Años, Estilos, Sellos, Sagas)
+      const artistas = [...new Set(allDiscos.map(d => (d.artista || '').trim()).filter(Boolean))].sort();
       const anios = [...new Set(allDiscos.map(d => d.anio).filter(Boolean))].sort((a, b) => b.localeCompare(a));
       const sellos = [...new Set(allDiscos.map(d => (d.sello || '').split(' - ')[0].trim()).filter(Boolean))].sort();
+      const sagas = [...new Set(allDiscos.map(d => (d.saga || '').trim()).filter(Boolean))].sort();
+      const estilosSet = new Set();
+      allDiscos.forEach(d => {
+        (d.estilos || d.generos || '').split(',').forEach(st => {
+          const clean = st.trim();
+          if (clean) estilosSet.add(clean);
+        });
+      });
+
+      const selArtista = document.getElementById('dcg-f-artista');
+      artistas.forEach(ar => { selArtista.innerHTML += `<option value="${DCG.esc(ar)}">${DCG.esc(ar)}</option>`; });
 
       const selAnio = document.getElementById('dcg-f-anio');
       anios.forEach(a => { selAnio.innerHTML += `<option value="${DCG.esc(a)}">${DCG.esc(a)}</option>`; });
 
+      const selEstilo = document.getElementById('dcg-f-estilo');
+      [...estilosSet].sort().forEach(es => { selEstilo.innerHTML += `<option value="${DCG.esc(es)}">${DCG.esc(es)}</option>`; });
+
       const selSello = document.getElementById('dcg-f-sello');
       sellos.forEach(s => { selSello.innerHTML += `<option value="${DCG.esc(s)}">${DCG.esc(s)}</option>`; });
+
+      const selSaga = document.getElementById('dcg-f-saga');
+      sagas.forEach(sg => { selSaga.innerHTML += `<option value="${DCG.esc(sg)}">${DCG.esc(sg)}</option>`; });
 
       function fmtClass(tipo) {
         const t = (tipo || '').toUpperCase();
@@ -129,13 +160,19 @@
       function applyFilters() {
         const q = document.getElementById('dcg-q').value.trim().toLowerCase();
         const fmt = document.getElementById('dcg-f-fmt').value.toUpperCase();
+        const artista = document.getElementById('dcg-f-artista').value.toLowerCase();
         const anio = document.getElementById('dcg-f-anio').value;
+        const estilo = document.getElementById('dcg-f-estilo').value.toLowerCase();
         const sello = document.getElementById('dcg-f-sello').value.toLowerCase();
+        const saga = document.getElementById('dcg-f-saga').value.toLowerCase();
 
         filtered = allDiscos.filter(d => {
           if (fmt && !(d.tipo_ripeo || '').toUpperCase().includes(fmt)) return false;
+          if (artista && (d.artista || '').trim().toLowerCase() !== artista) return false;
           if (anio && d.anio !== anio) return false;
+          if (estilo && !`${d.estilos} ${d.generos}`.toLowerCase().includes(estilo)) return false;
           if (sello && !(d.sello || '').toLowerCase().includes(sello)) return false;
+          if (saga && (d.saga || '').trim().toLowerCase() !== saga) return false;
           if (q) {
             const hay = `${d.artista} ${d.titulo} ${d.sello} ${d.generos} ${d.estilos} ${d.ref_discogs} ${d.saga}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -145,6 +182,7 @@
         currentPage = 1;
         renderTable();
       }
+
 
       function renderTable() {
         const tbody = document.getElementById('dcg-tbody');
@@ -282,13 +320,19 @@
 
       document.getElementById('dcg-q').addEventListener('input', applyFilters);
       document.getElementById('dcg-f-fmt').addEventListener('change', applyFilters);
+      document.getElementById('dcg-f-artista').addEventListener('change', applyFilters);
       document.getElementById('dcg-f-anio').addEventListener('change', applyFilters);
+      document.getElementById('dcg-f-estilo').addEventListener('change', applyFilters);
       document.getElementById('dcg-f-sello').addEventListener('change', applyFilters);
+      document.getElementById('dcg-f-saga').addEventListener('change', applyFilters);
       document.getElementById('dcg-btn-reset').addEventListener('click', () => {
         document.getElementById('dcg-q').value = '';
         document.getElementById('dcg-f-fmt').value = '';
+        document.getElementById('dcg-f-artista').value = '';
         document.getElementById('dcg-f-anio').value = '';
+        document.getElementById('dcg-f-estilo').value = '';
         document.getElementById('dcg-f-sello').value = '';
+        document.getElementById('dcg-f-saga').value = '';
         applyFilters();
       });
 
