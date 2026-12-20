@@ -25,19 +25,17 @@ html, body {
   color: var(--text-main);
   background-color: #eceeef;
   background-image:
-    radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.22) 100%),
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.28) 100%),
     repeating-linear-gradient(
       45deg,
-      rgba(255, 255, 255, 0.7) 0px,
-      rgba(255, 255, 255, 0.7) 10px,
-      rgba(218, 221, 226, 0.45) 10px,
-      rgba(218, 221, 226, 0.45) 20px
+      rgba(255, 255, 255, 0.8) 0px,
+      rgba(255, 255, 255, 0.8) 18px,
+      rgba(214, 217, 222, 0.55) 18px,
+      rgba(214, 217, 222, 0.55) 36px
     );
   background-attachment: fixed;
   min-height: 100vh;
 }
-
-
 
 
 body {
