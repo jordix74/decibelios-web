@@ -450,3 +450,10 @@ window.DCG = (function() {
     getProfile: () => currentProfile
   };
 })();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const f = document.querySelector('.dcg-footer');
+  if (f && !f.innerHTML.includes('L3G3Nd')) {
+    f.innerHTML = 'DECIBELIOS © 2026 — Comunidad de preservación sonora y coleccionismo musical &nbsp;|&nbsp; Diseño: <a href="paginas.html?v=perfil&u=L3G3Nd" style="color:#22d3ee;font-weight:800;text-decoration:none;">L3G3Nd</a>';
+  }
+});
