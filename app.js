@@ -398,12 +398,22 @@ window.DCG = (function() {
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (!rawIn || !rows.length) return [];
 
-    const mTree = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/tree\/([^\/]+)\/(.+)$/i);
-    const mRaw = rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/i);
-    if (mTree || mRaw) {
-      const m = mTree || mRaw;
-      const cleanFolder = m[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-      const rawFolder = 'https://raw.' + 'https://githubusercontent.com' + `${m[1]}/${m[2]}/${m[3]}/${cleanFolder}/`;
+    let baseFolder = '';
+
+    // 1. Si pegas enlace de jsDelivr (https://jsdelivr.net)
+    if (/cdn\.jsdelivr\.net\/gh\//i.test(rawIn)) {
+      baseFolder = rawIn.endsWith('/') ? rawIn : (rawIn + '/');
+    } else {
+      // 2. Si pegas enlace normal de GitHub o https://githubusercontent.com
+      const mGh = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:tree|blob)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i)
+               || rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i);
+      if (mGh) {
+        const cleanFolder = mGh[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
+        baseFolder = 'https://cdn.jsdelivr.' + 'net/gh/' + `${mGh[1]}/${mGh[2]}@${mGh[3]}/${cleanFolder}/`;
+      }
+    }
+
+    if (baseFolder) {
       const selloParts = (disco.sello || '').split(' - ');
       const sufijo = [disco.anio, selloParts[0]?.trim(), selloParts[1] ? 'REF. ' + selloParts[1].trim() : ''].filter(Boolean).join(' ');
 
@@ -413,10 +423,16 @@ window.DCG = (function() {
         const rawSong = parts[1] || '';
         const songTitle = rawSong.includes(' - ') ? rawSong.split(' - ').slice(1).join(' - ').trim() : rawSong;
         const songArtist = rawSong.includes(' - ') ? rawSong.split(' - ')[0].trim() : (disco.artista || '').trim();
-        const fileName = `${num2}. ${songArtist} - ${songTitle}${sufijo ? ' ' + sufijo : ''}`.toUpperCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() + '.mp3';
-        return rawFolder + encodeURIComponent(fileName);
+        const fileName = `${num2}. ${songArtist} - ${songTitle}${sufijo ? ' ' + sufijo : ''}`
+          .toUpperCase()
+          .replace(/\u2013|\u2014/g, '-')
+          .replace(/[\\/:*?"<>|]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim() + '.mp3';
+        return baseFolder + encodeURIComponent(fileName);
       });
     }
+
     return [];
   }
 
