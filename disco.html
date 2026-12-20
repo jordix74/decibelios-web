@@ -136,7 +136,7 @@
           user ? sb.from('likes').select('id').eq('disco_id', discoId).eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null })
         ]);
 
-        const allComm = comments || [];
+       const allComm = comments || [];
         const isStaff = profile && (profile.role === 'admin' || profile.role === 'mod');
         const isAuthor = user && disco.user_id === user.id;
 
