@@ -23,20 +23,9 @@ html, body {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12.5px;
   color: var(--text-main);
-  background-color: #eceeef;
-  background-image:
-    radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.28) 100%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.8) 0px,
-      rgba(255, 255, 255, 0.8) 18px,
-      rgba(214, 217, 222, 0.55) 18px,
-      rgba(214, 217, 222, 0.55) 36px
-    );
-  background-attachment: fixed;
+  background: #e6e7e9 url('https://github.com/jordix74/decibelios-web/blob/main/wood.jpg') center top / cover no-repeat fixed;
   min-height: 100vh;
 }
-
 
 body {
   padding-top: 30px;
