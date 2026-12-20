@@ -81,6 +81,14 @@ window.DCG = (function() {
         }).select().single();
         prof = created;
       }
+
+      if (prof && prof.role === 'banned') {
+        await sb.auth.signOut();
+        alert('Tu cuenta ha sido suspendida por la administración de DECIBELIOS.');
+        window.location.href = 'index.html';
+        return { user: null, profile: null };
+      }
+
       currentProfile = prof;
 
       const { count } = await sb
@@ -93,6 +101,7 @@ window.DCG = (function() {
     renderTopbar();
     return { user: currentUser, profile: currentProfile };
   }
+
   function renderShell(activePage) {
     if (!document.getElementById('dcg-topbar')) {
       const top = document.createElement('div');
@@ -130,7 +139,6 @@ window.DCG = (function() {
       iniciarSintoniaRadio();
     }
 
-
     if (!document.getElementById('dcg-footer-box')) {
       const ft = document.createElement('footer');
       ft.id = 'dcg-footer-box';
@@ -160,12 +168,16 @@ window.DCG = (function() {
         </div>
       `;
     } else {
+      const isStaff = currentProfile.role === 'admin' || currentProfile.role === 'mod';
       const av = currentProfile.avatar_url
         ? `<img src="${esc(currentProfile.avatar_url)}" alt="">`
         : `<span class="dcg-av-ini">${esc(currentProfile.username.charAt(0).toUpperCase())}</span>`;
       const badgeRole = currentProfile.role === 'admin'
         ? '<span class="dcg-badge-count">ADMIN</span>'
         : (currentProfile.role === 'mod' ? '<span class="dcg-badge-count" style="background:#15803d;">MOD</span>' : '');
+      const staffBtn = isStaff
+        ? `<a href="paginas.html?v=admin" class="dcg-top-btn" style="background:#7f1d1d;border-color:#dc2626;color:#fff;">🛡️ Admin</a>`
+        : '';
 
       top.innerHTML = `
         <div class="dcg-topbar-left">
@@ -180,19 +192,18 @@ window.DCG = (function() {
           <button type="button" class="dcg-top-btn" onclick="DCG.openPMModal()">
             ✉️ Mensajes ${unreadPMs > 0 ? `<span class="dcg-badge-count">${unreadPMs}</span>` : ''}
           </button>
+          ${staffBtn}
           <a href="publicar.html" class="dcg-top-btn red">+ Subir Disco</a>
           <button type="button" class="dcg-top-btn" onclick="DCG.logout()">Salir</button>
         </div>
       `;
     }
   }
-
   function iniciarDestellosCabecera() {
     const box = document.getElementById('dcg-snow-box');
     if (!box || box.dataset.ready) return;
     box.dataset.ready = '1';
 
-    // Copos cayendo directamente sobre el rótulo DECIBELIOS (zona 44% - 86%)
     for (let i = 0; i < 34; i++) {
       const flake = document.createElement('span');
       flake.className = 'dcg-snow-dot';
@@ -204,7 +215,6 @@ window.DCG = (function() {
       box.appendChild(flake);
     }
 
-    // Destellos brillantes sobre las letras de DECIBELIOS
     const colores = ['#ffffff', '#fde047', '#ef4444', '#ffffff'];
     for (let j = 0; j < 22; j++) {
       const sp = document.createElement('span');
@@ -220,23 +230,27 @@ window.DCG = (function() {
     }
   }
 
-
-
   function iniciarSintoniaRadio() {
     const btn = document.getElementById('dcg-btn-intro-audio');
+    const lbl = document.getElementById('dcg-radio-label');
     if (!btn || btn.dataset.bound || !cfg.SINTONIA_INTRO) return;
     btn.dataset.bound = '1';
     const audio = new Audio(cfg.SINTONIA_INTRO);
     audio.loop = true;
     btn.addEventListener('click', () => {
       if (audio.paused) {
-        audio.play().then(() => btn.classList.add('playing')).catch(() => {});
+        audio.play().then(() => {
+          btn.classList.add('playing');
+          if (lbl) lbl.textContent = 'SONANDO...';
+        }).catch(() => {});
       } else {
         audio.pause();
         btn.classList.remove('playing');
+        if (lbl) lbl.textContent = 'SINTONÍA';
       }
     });
   }
+
   function openAuthModal(mode = 'login') {
     let ov = document.getElementById('dcg-auth-modal');
     if (!ov) {
@@ -389,7 +403,7 @@ window.DCG = (function() {
     if (mTree || mRaw) {
       const m = mTree || mRaw;
       const cleanFolder = m[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-      const rawFolder = `https://githubusercontent.com{m[1]}/${m[2]}/${m[3]}/${cleanFolder}/`;
+      const rawFolder = 'https://raw.' + 'https://githubusercontent.com' + `${m[1]}/${m[2]}/${m[3]}/${cleanFolder}/`;
       const selloParts = (disco.sello || '').split(' - ');
       const sufijo = [disco.anio, selloParts[0]?.trim(), selloParts[1] ? 'REF. ' + selloParts[1].trim() : ''].filter(Boolean).join(' ');
 
