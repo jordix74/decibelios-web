@@ -105,10 +105,10 @@
       let currentPage = 1;
       let commentsByDisco = {};
 
-      const [{ data: discos }, { data: comments }, { count: usersCount }] = await Promise.all([
+      const [{ data: discos }, { data: comments }, { data: latestUsers, count: usersCount }] = await Promise.all([
         sb.from('discos').select('*, profiles:user_id(username)').order('id', { ascending: false }),
         sb.from('comments').select('id, disco_id, created_at, discos:disco_id(artista, titulo), profiles:user_id(username, avatar_url)').order('id', { ascending: false }),
-        sb.from('profiles').select('*', { count: 'exact', head: true })
+        sb.from('profiles').select('username, created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(1)
       ]);
 
       allDiscos = discos || [];
@@ -264,7 +264,7 @@
           <div>• Total de ediciones archivadas: <strong>${total} discos</strong></div>
           <div>• Total de comentarios publicados: <strong>${allComments.length}</strong></div>
           <div>• Miembros registrados en la comunidad: <strong>${usersCount || 1}</strong></div>
-          <div>• Última incorporación: <strong>${allDiscos[0] ? DCG.esc(allDiscos[0].artista + ' - ' + allDiscos[0].titulo) : '—'}</strong></div>
+          <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '—'}</strong></div>
         `;
 
         const commList = document.getElementById('db-comm-list');
