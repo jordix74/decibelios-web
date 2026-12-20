@@ -430,8 +430,6 @@ window.DCG = (function() {
     return [];
   }
 
-
-
   return {
     sb,
     esc,
@@ -451,9 +449,13 @@ window.DCG = (function() {
   };
 })();
 
-document.addEventListener('DOMContentLoaded', () => {
-  const f = document.querySelector('.dcg-footer');
-  if (f && !f.innerHTML.includes('L3G3Nd')) {
-    f.innerHTML = 'DECIBELIOS © 2026 — Comunidad de preservación sonora y coleccionismo musical &nbsp;|&nbsp; Diseño: <a href="paginas.html?v=perfil&u=L3G3Nd" style="color:#22d3ee;font-weight:800;text-decoration:none;">L3G3Nd</a>';
+const _dcgFooterTimer = setInterval(() => {
+  const f = document.querySelector('footer, .dcg-footer, .decibelios-footer');
+  if (f) {
+    if (!f.innerHTML.includes('L3G3Nd')) {
+      f.innerHTML = 'DECIBELIOS © 2026 — Comunidad de preservación sonora y coleccionismo musical &nbsp;|&nbsp; Diseño: <a href="paginas.html?v=perfil&u=L3G3Nd" style="color:#22d3ee;font-weight:800;text-decoration:none;">L3G3Nd</a>';
+    }
+    clearInterval(_dcgFooterTimer);
   }
-});
+}, 300);
+
