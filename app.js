@@ -406,7 +406,9 @@ window.DCG = (function() {
     if (m) {
       const owner = m[1], repo = m[2], branch = m[3];
       const folderPath = decodeURIComponent(m[4].replace(/\/+$/, ''));
-      const apiUrl = `https://github.com{owner}/${repo}/contents/${folderPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
+            const SL = String.fromCharCode(47);
+      const apiHost = 'https:' + SL + SL + 'api.' + 'github' + '.com' + SL + 'repos' + SL;
+      const apiUrl = `${apiHost}${owner}/${repo}/contents/${folderPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
       try {
         const res = await fetch(apiUrl);
         if (res.ok) {
