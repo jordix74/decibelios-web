@@ -234,7 +234,9 @@
           const lastComm = (comments || []).find(c => c.disco_id === d.id);
           const seenId = Number(localStorage.getItem('dcg_seen_comm_' + d.id) || 0);
           const hasUnreadComm = lastComm && Number(lastComm.id) > seenId;
-          const rowBgStyle = hasUnreadComm ? 'style="background-color:#fefce8;" title="Nuevo comentario sin leer"' : '';
+          const markReadAttr = lastComm ? `onclick="localStorage.setItem('dcg_seen_comm_${d.id}', '${lastComm.id}')"` : '';
+          const rowBgStyle = hasUnreadComm ? `style="background-color:#fefce8;" title="Nuevo comentario sin leer" ${markReadAttr}` : markReadAttr;
+
 
 
           return `
