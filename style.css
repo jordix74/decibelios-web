@@ -23,14 +23,17 @@ html, body {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12.5px;
   color: var(--text-main);
-  background-color: #cfd2d7;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.32) 0px,
-    rgba(255, 255, 255, 0.32) 2px,
-    transparent 2px,
-    transparent 6px
-  );
+  background-color: #d4d7dc;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(185, 190, 198, 0.45) 100%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.045) 0px,
+      rgba(0, 0, 0, 0.045) 2px,
+      rgba(255, 255, 255, 0.22) 2px,
+      rgba(255, 255, 255, 0.22) 6px
+    );
+  background-attachment: fixed;
   min-height: 100vh;
 }
 
@@ -156,13 +159,12 @@ a:hover {
   padding: 0 8px;
 }
 
-/* CABECERA BANNER DECIBELIOS (ACOPLE COMPLETO 100%) */
+/* CABECERA BANNER DECIBELIOS (SIN BORDE + NIEVE Y DESTELLOS) */
 .dcg-header {
   position: relative;
   width: 100%;
-  background: #101012;
-  border: 1px solid #27272a;
-  border-bottom: none;
+  background: transparent;
+  border: none;
   border-radius: 6px 6px 0 0;
   padding: 0;
   overflow: hidden;
@@ -174,21 +176,35 @@ a:hover {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 3;
+  z-index: 4;
 }
 
 .dcg-snow-dot {
   position: absolute;
+  top: -12px;
   background: #ffffff;
   border-radius: 50%;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.35), 0 0 8px rgba(255, 255, 255, 0.95);
   animation: dcgSnowFall linear infinite;
 }
 
+.dcg-sparkle-dot {
+  position: absolute;
+  border-radius: 50%;
+  animation: dcgSparklePulse ease-in-out infinite alternate;
+}
+
 @keyframes dcgSnowFall {
-  0% { transform: translateY(-10px); opacity: 0; }
-  15% { opacity: 0.85; }
-  85% { opacity: 0.85; }
-  100% { transform: translateY(220px); opacity: 0; }
+  0% { transform: translateY(-10px) translateX(0px); opacity: 0; }
+  12% { opacity: 0.95; }
+  50% { transform: translateY(115px) translateX(8px); }
+  88% { opacity: 0.95; }
+  100% { transform: translateY(235px) translateX(-4px); opacity: 0; }
+}
+
+@keyframes dcgSparklePulse {
+  0% { transform: scale(0.4); opacity: 0.15; }
+  100% { transform: scale(1.35); opacity: 1; }
 }
 
 .dcg-logo-center {
@@ -204,7 +220,6 @@ a:hover {
   height: auto;
   display: block;
 }
-
 
 
 /* BOTÓN SINTONÍA EN CABECERA */
