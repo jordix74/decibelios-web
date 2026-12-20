@@ -123,6 +123,7 @@ window.DCG = (function() {
             <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
             <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
           </div>
+          <div id="dcg-total-counter" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;margin-right:8px;background:#dc2626;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;display:none;">Total Discos: 0</div>
         </nav>
       `;
       iniciarDestellosCabecera();
