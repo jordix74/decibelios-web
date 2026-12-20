@@ -140,7 +140,7 @@
         );
         const unlocked = Boolean(isAuthor || hasMuchasGracias);
 
-        const mp3Urls = DCG.resolverMuestrasMP3(disco);
+        const mp3Urls = await DCG.resolverMuestrasMP3(disco);
         const trackRows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
         const totalDur = sumarDuraciones(disco.tracklist);
 
