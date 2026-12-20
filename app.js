@@ -393,50 +393,35 @@ window.DCG = (function() {
     return data.publicUrl;
   }
 
-  function resolverMuestrasMP3(disco) {
+  async function resolverMuestrasMP3(disco) {
     const rawIn = (disco.archive_url || '').trim();
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (!rawIn || !rows.length) return [];
 
-    const SL = String.fromCharCode(47);
-    const rawHost = 'https:' + SL + SL + 'raw.' + 'github' + 'usercontent.com' + SL;
-    let baseFolder = '';
-
     const mCdn = rawIn.match(/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/i);
-    if (mCdn) {
-      const cleanFolder = mCdn[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-      baseFolder = rawHost + `${mCdn[1]}/${mCdn[2]}/${mCdn[3]}/${cleanFolder}/`;
-    } else {
-      const mGh = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:tree|blob)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i)
-               || rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i);
-      if (mGh) {
-        const cleanFolder = mGh[4].replace(/\/+$/, '').split('/').map(p => encodeURIComponent(decodeURIComponent(p))).join('/');
-        baseFolder = rawHost + `${mGh[1]}/${mGh[2]}/${mGh[3]}/${cleanFolder}/`;
-      }
+    const mGh = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:tree|blob)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i)
+             || rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i);
+    const m = mCdn || mGh;
+
+    if (m) {
+      const owner = m[1], repo = m[2], branch = m[3];
+      const folderPath = decodeURIComponent(m[4].replace(/\/+$/, ''));
+      const apiUrl = `https://github.com{owner}/${repo}/contents/${folderPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
+      try {
+        const res = await fetch(apiUrl);
+        if (res.ok) {
+          const files = await res.json();
+          const mp3s = (Array.isArray(files) ? files : [])
+            .filter(f => f.type === 'file' && /\.mp3$/i.test(f.name))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+            .map(f => f.download_url);
+          if (mp3s.length) return mp3s;
+        }
+      } catch (e) {}
     }
-
-    if (baseFolder) {
-      const selloParts = (disco.sello || '').split(' - ');
-      const sufijo = [disco.anio, selloParts[0]?.trim(), selloParts[1] ? 'REF. ' + selloParts[1].trim() : ''].filter(Boolean).join(' ');
-
-      return rows.map((line, idx) => {
-        const parts = line.split('|').map(p => p.trim());
-        const num2 = String(idx + 1).padStart(2, '0');
-        const rawSong = parts[1] || '';
-        const songTitle = rawSong.includes(' - ') ? rawSong.split(' - ').slice(1).join(' - ').trim() : rawSong;
-        const songArtist = rawSong.includes(' - ') ? rawSong.split(' - ')[0].trim() : (disco.artista || '').trim();
-        const fileName = `${num2} ${songArtist} - ${songTitle}${sufijo ? ' ' + sufijo : ''}`
-          .toUpperCase()
-          .replace(/\u2013|\u2014/g, '-')
-          .replace(/[\\/:*?"<>|]/g, '')
-          .replace(/\s+/g, ' ')
-          .trim() + '.mp3';
-        return baseFolder + encodeURIComponent(fileName);
-      });
-    }
-
     return [];
   }
+
 
 
   return {
