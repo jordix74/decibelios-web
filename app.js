@@ -191,30 +191,34 @@ window.DCG = (function() {
     if (!box || box.dataset.ready) return;
     box.dataset.ready = '1';
 
-    // 32 copos de nieve cayendo con sombra para que resalten sobre el banner
-    for (let i = 0; i < 32; i++) {
+    // Copos cayendo directamente sobre el rótulo DECIBELIOS (zona 44% - 86%)
+    for (let i = 0; i < 34; i++) {
       const flake = document.createElement('span');
       flake.className = 'dcg-snow-dot';
-      const size = 3 + Math.random() * 4;
-      const dur = 4 + Math.random() * 5;
-      const delay = -Math.random() * 8;
-      flake.style.cssText = `width:${size}px;height:${size}px;left:${Math.random() * 100}%;animation-duration:${dur}s;animation-delay:${delay}s;`;
+      const size = 2.5 + Math.random() * 3.5;
+      const dur = 3.5 + Math.random() * 4;
+      const delay = -Math.random() * 6;
+      const leftPos = 43 + Math.random() * 44;
+      flake.style.cssText = `width:${size}px;height:${size}px;left:${leftPos}%;animation-duration:${dur}s;animation-delay:${delay}s;`;
       box.appendChild(flake);
     }
 
-    // 18 destellos de luz navideños (rojos, dorados y blancos)
-    const colores = ['#ffffff', '#fde047', '#ef4444', '#fecaca'];
-    for (let j = 0; j < 18; j++) {
+    // Destellos brillantes sobre las letras de DECIBELIOS
+    const colores = ['#ffffff', '#fde047', '#ef4444', '#ffffff'];
+    for (let j = 0; j < 22; j++) {
       const sp = document.createElement('span');
       sp.className = 'dcg-sparkle-dot';
-      const size = 3 + Math.random() * 4;
+      const size = 2.5 + Math.random() * 3.5;
       const col = colores[j % colores.length];
-      const dur = 1.1 + Math.random() * 1.6;
+      const dur = 0.9 + Math.random() * 1.4;
       const delay = -Math.random() * 2;
-      sp.style.cssText = `width:${size}px;height:${size}px;left:${4 + Math.random() * 92}%;top:${8 + Math.random() * 82}%;background:${col};box-shadow:0 0 8px 2px ${col};animation-duration:${dur}s;animation-delay:${delay}s;`;
+      const leftPos = 45 + Math.random() * 40;
+      const topPos = 22 + Math.random() * 52;
+      sp.style.cssText = `width:${size}px;height:${size}px;left:${leftPos}%;top:${topPos}%;background:${col};box-shadow:0 0 7px 2px ${col};animation-duration:${dur}s;animation-delay:${delay}s;`;
       box.appendChild(sp);
     }
   }
+
 
 
   function iniciarSintoniaRadio() {
