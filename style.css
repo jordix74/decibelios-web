@@ -1216,3 +1216,11 @@ a:hover {
   font-weight: 800;
   font-size: 12px;
 }
+.dcg-tracker-table tbody tr:hover,
+.dcg-tracker-table tbody tr:hover td,
+.dcg-tracker-table.dcg-fa-style tbody tr:hover,
+.dcg-tracker-table.dcg-fa-style tbody tr:hover td {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
