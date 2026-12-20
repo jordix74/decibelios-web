@@ -1207,6 +1207,145 @@ footer {
   box-sizing: border-box !important;
 }
 
+/* =========================================================
+   ADAPTACIÓN RESPONSIVE (MÓVILES Y TABLETS <= 900PX)
+   ========================================================= */
+
+/* Ocultar botón hamburguesa en ordenador */
+.dcg-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* 1. Botón Sintonía compacto en móvil/tablet */
+  .dcg-radio-btn {
+    top: 6px;
+    right: 6px;
+    padding: 3px 8px;
+    font-size: 9.5px;
+  }
+
+  /* 2. Menú Hamburguesa en barra negra */
+  .decibelios-nav {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .dcg-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #991b1b;
+    border-radius: 4px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .dcg-nav-actions {
+    gap: 5px !important;
+  }
+
+  .dcg-nav-actions a,
+  #dcg-total-counter {
+    font-size: 10.5px !important;
+    padding: 4px 8px !important;
+    margin-right: 0 !important;
+  }
+
+  /* Enlaces ocultos hasta pulsar ☰ MENÚ */
+  .decibelios-nav-links {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    order: 3;
+    margin-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 4px;
+  }
+
+  .decibelios-nav.open .decibelios-nav-links {
+    display: flex;
+  }
+
+  .decibelios-nav.open .decibelios-nav-links a {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 9px 10px;
+  }
+
+  /* 3. Barra de filtros en 2 columnas */
+  .dcg-filter-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .dcg-search-input {
+    grid-column: 1 / -1;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* 4. Tabla principal adaptada (Tipo + Portada + Título/Info) */
+  .dcg-table-wrap {
+    overflow-x: visible;
+  }
+
+  /* Ocultar columnas secundarias en móvil/tablet */
+  .dcg-tracker-table th:nth-child(4),
+  .dcg-tracker-table td:nth-child(4),
+  .dcg-tracker-table th:nth-child(5),
+  .dcg-tracker-table td:nth-child(5),
+  .dcg-tracker-table th:nth-child(6),
+  .dcg-tracker-table td:nth-child(6) {
+    display: none;
+  }
+
+  .dcg-tracker-table th:nth-child(1),
+  .dcg-tracker-table td:nth-child(1) {
+    width: 52px !important;
+    padding: 6px 4px;
+  }
+
+  .dcg-type-box {
+    width: 44px;
+    padding: 4px 2px;
+  }
+
+  .dcg-tracker-table th:nth-child(2),
+  .dcg-tracker-table td:nth-child(2) {
+    width: 62px !important;
+    padding: 6px 4px;
+  }
+
+  .dcg-fa-cover {
+    width: 50px;
+    height: 50px;
+  }
+
+  .dcg-tracker-table th:nth-child(3),
+  .dcg-tracker-table td:nth-child(3) {
+    width: auto;
+    padding: 7px 8px;
+  }
+
+  .dcg-fa-title {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .dcg-fa-sub {
+    font-size: 10.5px;
+  }
+}
+
+
 
 
 
