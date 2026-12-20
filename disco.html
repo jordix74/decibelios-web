@@ -61,14 +61,20 @@
   </div>
 
   <div class="dcg-player-bar" id="dcg-player-bar">
-    <div class="dcg-player-info" id="dcg-player-title">Muestra de audio (30s)</div>
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+      <img id="dcg-player-cover" src="" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #3f3f46;flex-shrink:0;">
+      <div class="dcg-player-info" id="dcg-player-title" style="flex:1;">Muestra de audio (30s)</div>
+    </div>
     <div class="dcg-player-controls">
+      <button type="button" class="dcg-top-btn" id="dcg-player-prev" title="Pista anterior">⏮</button>
       <button type="button" class="dcg-top-btn red" id="dcg-player-toggle">⏸ Pausar</button>
-      <div class="dcg-player-progress" id="dcg-player-prog"><div class="dcg-player-fill" id="dcg-player-fill"></div></div>
-      <span id="dcg-player-time" style="font-size:11px;min-width:42px;text-align:right;">0:00</span>
+      <button type="button" class="dcg-top-btn" id="dcg-player-next" title="Pista siguiente">⏭</button>
+      <div class="dcg-player-progress" id="dcg-player-prog" style="cursor:pointer;"><div class="dcg-player-fill" id="dcg-player-fill"></div></div>
+      <span id="dcg-player-time" style="font-size:11px;min-width:65px;text-align:right;">0:00 / 0:30</span>
     </div>
     <button type="button" class="dcg-top-btn" id="dcg-player-close">✕</button>
   </div>
+  
   <script>
     (async function() {
       const { user, profile } = await DCG.initSession();
@@ -353,14 +359,38 @@
       let activeBtn = null;
       function bindAudioPlayer() {
         const bar = document.getElementById('dcg-player-bar');
+        const covEl = document.getElementById('dcg-player-cover');
         const titleEl = document.getElementById('dcg-player-title');
+        const prevBtn = document.getElementById('dcg-player-prev');
         const toggleBtn = document.getElementById('dcg-player-toggle');
+        const nextBtn = document.getElementById('dcg-player-next');
+        const progEl = document.getElementById('dcg-player-prog');
         const fillEl = document.getElementById('dcg-player-fill');
         const timeEl = document.getElementById('dcg-player-time');
 
-        document.querySelectorAll('.dcg-fa-playcircle').forEach(btn => {
+        if (covEl) covEl.src = disco.portada || '';
+
+        const playBtns = Array.from(document.querySelectorAll('.dcg-fa-playcircle'));
+        let currentIdx = -1;
+
+        function playTrackByIndex(idx) {
+          if (idx < 0 || idx >= playBtns.length) return;
+          const btn = playBtns[idx];
+          if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+          activeBtn = btn;
+          currentIdx = idx;
+          audio.src = btn.dataset.url;
+          audio.currentTime = 0;
+          audio.play().catch(() => alert('No se pudo cargar la muestra MP3 de esta pista.'));
+          btn.textContent = '❚❚';
+          btn.classList.add('playing');
+          titleEl.textContent = `${disco.artista} — ${btn.dataset.title} (Muestra 30s)`;
+          bar.classList.add('active');
+          toggleBtn.textContent = '⏸ Pausar';
+        }
+
+        playBtns.forEach((btn, idx) => {
           btn.onclick = () => {
-            const url = btn.dataset.url;
             if (activeBtn === btn && !audio.paused) {
               audio.pause();
               btn.textContent = '▶';
@@ -368,21 +398,45 @@
               toggleBtn.textContent = '▶ Reanudar';
               return;
             }
-            if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
-            activeBtn = btn;
-            audio.src = url;
-            audio.currentTime = 0;
-            audio.play().catch(() => alert('No se pudo cargar la muestra MP3 de esta pista.'));
-            btn.textContent = '❚❚';
-            btn.classList.add('playing');
-            titleEl.textContent = `🎧 ${disco.artista} — ${btn.dataset.title} (Muestra 30s)`;
-            bar.classList.add('active');
-            toggleBtn.textContent = '⏸ Pausar';
+            if (activeBtn === btn && audio.paused) {
+              audio.play();
+              btn.textContent = '❚❚';
+              btn.classList.add('playing');
+              toggleBtn.textContent = '⏸ Pausar';
+              return;
+            }
+            playTrackByIndex(idx);
           };
         });
+
+        prevBtn.onclick = () => {
+          if (!playBtns.length) return;
+          const prev = currentIdx > 0 ? currentIdx - 1 : playBtns.length - 1;
+          playTrackByIndex(prev);
+        };
+
+        nextBtn.onclick = () => {
+          if (!playBtns.length) return;
+          const next = currentIdx < playBtns.length - 1 ? currentIdx + 1 : 0;
+          playTrackByIndex(next);
+        };
+
         toggleBtn.onclick = () => {
-          if (audio.paused) { audio.play(); toggleBtn.textContent = '⏸ Pausar'; }
-          else { audio.pause(); toggleBtn.textContent = '▶ Reanudar'; }
+          if (audio.paused) {
+            audio.play();
+            toggleBtn.textContent = '⏸ Pausar';
+            if (activeBtn) { activeBtn.textContent = '❚❚'; activeBtn.classList.add('playing'); }
+          } else {
+            audio.pause();
+            toggleBtn.textContent = '▶ Reanudar';
+            if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+          }
+        };
+
+        progEl.onclick = (e) => {
+          const rect = progEl.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          audio.currentTime = ratio * 30;
         };
 
         document.getElementById('dcg-player-close').onclick = () => {
@@ -403,6 +457,7 @@
           timeEl.textContent = `0:${String(Math.floor(audio.currentTime)).padStart(2, '0')} / 0:30`;
         };
       }
+
 
       await renderFull();
     })();
