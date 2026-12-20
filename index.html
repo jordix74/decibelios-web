@@ -108,11 +108,11 @@
       const [{ data: discos }, { data: comments }, { data: latestUsers, count: usersCount }] = await Promise.all([
         sb.from('discos').select('*, profiles:user_id(username)').order('id', { ascending: false }),
         sb.from('comments').select('id, disco_id, created_at, discos:disco_id(artista, titulo), profiles:user_id(username, avatar_url)').order('id', { ascending: false }),
-        sb.from('profiles').select('username, created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(1)
+        sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false })
       ]);
-
       allDiscos = discos || [];
       const allComments = comments || [];
+
 
            allComments.forEach(c => {
         commentsByDisco[c.disco_id] = (commentsByDisco[c.disco_id] || 0) + 1;
@@ -289,12 +289,19 @@
       // Pintar 3 módulos inferiores
       function renderBottomModules() {
         const total = allDiscos.length;
+        const fiveMinAgo = Date.now() - 5 * 60 * 1000;
+        const onlineUsers = (latestUsers || []).filter(p => p.last_seen && new Date(p.last_seen).getTime() >= fiveMinAgo);
+        const onlineHtml = onlineUsers.length
+          ? onlineUsers.map(u => `<a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" style="font-weight:800;color:${u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#16a34a' : '#18181b')};">${DCG.esc(u.username)}</a>`).join(', ')
+          : '<span style="color:#71717a;">Ninguno en este momento</span>';
+
         document.getElementById('db-total-users').textContent = `${usersCount || 1} miembros`;
         document.getElementById('db-general-stats').innerHTML = `
           <div>• Total de ediciones archivadas: <strong>${total} discos</strong></div>
           <div>• Total de comentarios publicados: <strong>${allComments.length}</strong></div>
           <div>• Miembros registrados en la comunidad: <strong>${usersCount || 1}</strong></div>
-          <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '—'}</strong></div>
+          <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '-'}</strong></div>
+          <div>• Usuarios en línea (<strong>${onlineUsers.length}</strong>): ${onlineHtml}</div>
         `;
 
         const commList = document.getElementById('db-comm-list');
