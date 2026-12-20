@@ -107,7 +107,7 @@ window.DCG = (function() {
         <header class="dcg-header">
           <div class="dcg-header-snow" id="dcg-snow-box"></div>
           <a href="index.html" class="dcg-logo-center">
-            <img src="https://servimg.com" alt="DECIBELIOS" class="dcg-logo-img">
+            <img src="https://i.servimg.com/u/f95/20/56/28/23/decibe10.png" alt="DECIBELIOS" class="dcg-logo-img">
           </a>
           <button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar sintonía de Decibelios">
             <span class="dcg-eq"><span></span><span></span><span></span></span>
