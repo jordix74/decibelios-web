@@ -23,19 +23,18 @@ html, body {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12.5px;
   color: var(--text-main);
-  background-color: #161618;
-  background-image:
-    radial-gradient(circle at 50% 0%, #2a2a2f 0%, #141416 65%, #0c0c0e 100%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.025) 0px,
-      rgba(255, 255, 255, 0.025) 2px,
-      transparent 2px,
-      transparent 6px
-    );
+  background-color: #e4e7ec;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.55) 0px,
+    rgba(255, 255, 255, 0.55) 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 6px
+  );
   background-attachment: fixed;
   min-height: 100vh;
 }
+
 
 body {
   padding-top: 30px;
