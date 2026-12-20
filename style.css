@@ -1230,6 +1230,22 @@ footer {
   padding: 14px 16px !important;
   box-sizing: border-box !important;
 }
+.dcg-banner,
+.decibelios-banner,
+header,
+.dcg-header {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.dcg-banner img,
+.decibelios-banner img,
+header img {
+  border: none !important;
+  display: block !important;
+}
+
 
 
 
