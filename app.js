@@ -123,17 +123,19 @@ window.DCG = (function() {
             <span id="dcg-radio-label">SINTONÍA</span>
           </button>
         </header>
-        <nav class="decibelios-nav">
-          <div class="decibelios-nav-links">
-            <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
-            <a href="publicar.html" class="${activePage === 'publicar' ? 'active' : ''}">+ Publicar Disco</a>
-            <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
-            <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
-            <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
-            <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
-          </div>
-          <div id="dcg-total-counter" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;margin-right:8px;background:#dc2626;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;display:none;">Total Discos: 0</div>
-        </nav>
+      <nav class="decibelios-nav">
+        <div class="decibelios-nav-links">
+          <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
+          <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
+          <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
+          <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
+          <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+          <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
+          <div id="dcg-total-counter" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;margin-right:8px;background:#dc2626;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;display:none;">TOTAL DISCOS: 0</div>
+        </div>
+      </nav>
       `;
       iniciarDestellosCabecera();
       iniciarSintoniaRadio();
