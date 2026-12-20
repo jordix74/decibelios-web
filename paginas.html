@@ -173,6 +173,110 @@
             <p><strong>3. Cómo aportar nuevos discos:</strong> Pulsa en <strong>+ Publicar Disco</strong>, abre el lanzamiento en Discogs, copia todo el texto (<code>Ctrl+A</code> y <code>Ctrl+C</code>), pégalo en el asistente y pulsa <strong>Rellenar Ficha Automáticamente</strong>.</p>
           </div>
         `;
+      } else if (view === 'admin') {
+        if (!profile || (profile.role !== 'admin' && profile.role !== 'mod')) {
+          mount.innerHTML = '<div style="padding:30px;text-align:center;color:#dc2626;font-weight:800;">⛔ Acceso exclusivo para Administración y Moderación.</div>';
+          return;
+        }
+        document.title = 'Panel de Administración — DECIBELIOS';
+
+        const [{ data: users }, { data: recentComms }] = await Promise.all([
+          sb.from('profiles').select('*').order('created_at', { ascending: true }),
+          sb.from('comments').select('id, body, created_at, disco_id, profiles:user_id(username), discos:disco_id(artista, titulo)').order('id', { ascending: false }).limit(15)
+        ]);
+
+        const isAdmin = profile.role === 'admin';
+
+        mount.innerHTML = `
+          <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">
+            🛡️ PANEL DE ADMINISTRACIÓN Y MODERACIÓN
+          </h2>
+
+          <div class="db-mod-card" style="margin-bottom:16px;">
+            <div class="db-mod-head">
+              <span>GESTIÓN DE MIEMBROS (${(users || []).length})</span>
+              <span class="db-mod-badge">Rangos y Baneos</span>
+            </div>
+            <div class="dcg-table-wrap">
+              <table class="dcg-tracker-table">
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Registro</th>
+                    <th>Estado / Rango</th>
+                    <th style="text-align:right;">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(users || []).map(u => {
+                    const isSelf = u.id === user.id;
+                    const badgeColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#16a34a' : (u.role === 'banned' ? '#000000' : '#52525b'));
+                    const badgeLabel = u.role === 'admin' ? 'ADMIN' : (u.role === 'mod' ? 'MOD' : (u.role === 'banned' ? 'BANEADO' : 'MIEMBRO'));
+                    return `
+                      <tr>
+                        <td>
+                          <a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" style="font-weight:800;">${DCG.esc(u.username)}</a>
+                        </td>
+                        <td style="font-size:11px;color:#52525b;">${DCG.formatDate(u.created_at)}</td>
+                        <td>
+                          <span style="background:${badgeColor};color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">${badgeLabel}</span>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                          ${isSelf ? '<span style="font-size:11px;color:#6b7280;">(Tu cuenta)</span>' : `
+                            ${isAdmin && u.role !== 'mod' && u.role !== 'admin' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','mod')">Hacer Mod</button>` : ''}
+                            ${isAdmin && u.role === 'mod' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Mod</button>` : ''}
+                            ${u.role !== 'banned' && u.role !== 'admin'
+                              ? `<button type="button" class="dcg-top-btn red" onclick="DCGAdminSetRole('${u.id}','banned')">🚫 Banear</button>`
+                              : (u.role === 'banned' ? `<button type="button" class="dcg-pill-btn" style="background:#dcfce7;border-color:#16a34a;color:#15803d;" onclick="DCGAdminSetRole('${u.id}','user')">✅ Desbanear</button>` : '')}
+                          `}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="db-mod-card">
+            <div class="db-mod-head">
+              <span>ÚLTIMOS COMENTARIOS (MODERACIÓN RÁPIDA)</span>
+              <span class="db-mod-badge">${(recentComms || []).length} recientes</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${(recentComms || []).map(c => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 9px;background:#fafafa;border:1px solid #e4e4e7;border-radius:4px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:11px;color:#52525b;">
+                      <strong>${DCG.esc(c.profiles?.username || 'Usuario')}</strong> en
+                      <a href="disco.html?id=${c.disco_id}" style="color:#dc2626;font-weight:700;">${DCG.esc((c.discos?.artista || '') + ' - ' + (c.discos?.titulo || 'Disco'))}</a>
+                      • ${DCG.formatDate(c.created_at)}
+                    </div>
+                    <div style="font-size:12px;margin-top:3px;word-break:break-word;">${DCG.esc(c.body)}</div>
+                  </div>
+                  <button type="button" class="dcg-top-btn red" onclick="DCGAdminDelComm(${c.id})">Eliminar</button>
+                </div>
+              `).join('') || '<div style="color:#6b7280;">No hay comentarios todavía.</div>'}
+            </div>
+          </div>
+        `;
+
+        window.DCGAdminSetRole = async function(targetId, newRole) {
+          const msg = newRole === 'banned'
+            ? '¿Seguro que quieres BANEAR a este usuario? No podrá entrar ni comentar.'
+            : '¿Cambiar el rango de este usuario a ' + newRole.toUpperCase() + '?';
+          if (!confirm(msg)) return;
+          const { error } = await sb.from('profiles').update({ role: newRole }).eq('id', targetId);
+          if (error) { alert('Error: ' + error.message); return; }
+          window.location.reload();
+        };
+
+        window.DCGAdminDelComm = async function(commId) {
+          if (!confirm('¿Eliminar este comentario definitivamente?')) return;
+          const { error } = await sb.from('comments').delete().eq('id', commId);
+          if (error) { alert('Error: ' + error.message); return; }
+          window.location.reload();
+        };
       } else {
         document.title = 'Acerca de — DECIBELIOS';
         mount.innerHTML = `
@@ -187,3 +291,4 @@
   </script>
 </body>
 </html>
+
