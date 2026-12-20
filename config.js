@@ -1,9 +1,9 @@
 window.DECIBELIOS_CONFIG = {
-  SUPABASE_URL: 'https://supabase.co',
+  SUPABASE_URL: 'https://' + 'sznxzypvtgphtyqknbcj.supabase.co',
   SUPABASE_KEY: 'sb_publishable__9riwG9ftXDyEN_IKDxeVw_kb45XwSe',
   BUCKET_MEDIA: 'decibelios-media',
   ITEMS_PER_PAGE: 15,
-  SINTONIA_INTRO: 'https://archive.org'
+  SINTONIA_INTRO: 'https://github.com' + '/jordix74/audio-blog/raw/refs/heads/main/The%20Victoriana%20-%20Then%20Softness%202018.mp3'
 };
 
 window.DCG_LOGOS_SELLOS = {
