@@ -385,8 +385,39 @@
         }
       };
       
-      filtered = allDiscos.slice();
-      renderTable();
+      const urlParams = new URLSearchParams(window.location.search);
+      const mapUrlFilters = [
+        ['artista', 'dcg-f-artista'],
+        ['anio', 'dcg-f-anio'],
+        ['estilo', 'dcg-f-estilo'],
+        ['sello', 'dcg-f-sello'],
+        ['saga', 'dcg-f-saga']
+      ];
+      let hasUrlFilter = false;
+      mapUrlFilters.forEach(([paramKey, selectId]) => {
+        const val = urlParams.get(paramKey);
+        if (val) {
+          const sel = document.getElementById(selectId);
+          const opt = Array.from(sel.options).find(o => o.value.toLowerCase() === val.trim().toLowerCase());
+          if (opt) {
+            sel.value = opt.value;
+          } else {
+            document.getElementById('dcg-q').value = val;
+          }
+          hasUrlFilter = true;
+        }
+      });
+      if (urlParams.get('q')) {
+        document.getElementById('dcg-q').value = urlParams.get('q');
+        hasUrlFilter = true;
+      }
+
+      if (hasUrlFilter) {
+        applyFilters();
+      } else {
+        filtered = allDiscos.slice();
+        renderTable();
+      }
       renderBottomModules();
     })();
   </script>
