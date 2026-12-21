@@ -115,14 +115,14 @@
 
       document.title = `${disco.artista} - ${disco.titulo} — DECIBELIOS`;
 
-      function tagLink(val) {
+      function tagLink(val, field = 'q') {
         const clean = (val || '').trim();
         if (!clean) return '';
-        return `<a href="index.html?q=${encodeURIComponent(clean)}">${DCG.esc(clean)}</a>`;
+        return `<a href="index.html?${field}=${encodeURIComponent(clean)}">${DCG.esc(clean)}</a>`;
       }
 
-      function tagListLinks(csv) {
-        return (csv || '').split(',').map(s => tagLink(s)).filter(Boolean).join(', ');
+      function tagListLinks(csv, field = 'q') {
+        return (csv || '').split(',').map(s => tagLink(s, field)).filter(Boolean).join(', ');
       }
 
       function sumarDuraciones(trackStr) {
@@ -186,9 +186,10 @@
         const selloParts = (disco.sello || '').split(' - ');
         const selloNombre = selloParts.slice(0, 1).shift() || '';
         const selloRef = selloParts.slice(1).join(' - ');
-        const selloHtml = selloNombre
-          ? tagLink(selloNombre) + (selloRef ? ` - ${DCG.esc(selloRef)}` : '')
-          : '—';
+       const selloHtml = selloNombre
+       ? tagLink(selloNombre, 'sello') + (selloRef ? ` - ${DCG.esc(selloRef)}` : '')
+       : '—';
+
 
         const tracklistHtml = trackRows.length ? `
           <div class="dcg-fa-tlhead">
@@ -282,16 +283,16 @@
                 ${mp3Urls.length ? '<span class="dcg-fa-audiotag">🎧 AUDIO</span>' : ''}
               </div>
               <div>
-                <h1 class="dcg-fa-headtitle">${tagLink(disco.artista)} - ${DCG.esc(disco.titulo)}</h1>
-                <div class="dcg-fa-infolist">
-                  <div class="lbl">Sello:</div><div>${selloHtml}</div>
-                  <div class="lbl">Formato:</div><div>${tagListLinks(disco.formato_fisico) || DCG.esc(disco.tipo_ripeo)}</div>
-                  <div class="lbl">País:</div><div>${tagLink(disco.pais) || '—'}</div>
-                  <div class="lbl">Publicado:</div><div>${tagLink(disco.anio) || '—'}</div>
-                  <div class="lbl">Género:</div><div>${tagListLinks(disco.generos) || '—'}</div>
-                  <div class="lbl">Estilo:</div><div>${tagListLinks(disco.estilos) || '—'}</div>
-                  ${disco.saga ? `<div class="lbl">Saga:</div><div>${tagLink(disco.saga)}</div>` : ''}
-                </div>
+              <h1 class="dcg-fa-headtitle">${tagLink(disco.artista, 'artista')} - ${DCG.esc(disco.titulo)}</h1>
+              <div class="dcg-fa-infolist">
+                <div class="lbl">Sello:</div><div>${selloHtml}</div>
+                <div class="lbl">Formato:</div><div>${tagListLinks(disco.formato_fisico, 'q') || DCG.esc(disco.tipo_ripeo)}</div>
+                <div class="lbl">País:</div><div>${tagLink(disco.pais, 'q') || '—'}</div>
+                <div class="lbl">Publicado:</div><div>${tagLink(disco.anio, 'anio') || '—'}</div>
+                <div class="lbl">Género:</div><div>${tagListLinks(disco.generos, 'estilo') || '—'}</div>
+                <div class="lbl">Estilo:</div><div>${tagListLinks(disco.estilos, 'estilo') || '—'}</div>
+                ${disco.saga ? `<div class="lbl">Saga:</div><div>${tagLink(disco.saga, 'saga')}</div>` : ''}
+              </div>
               </div>
               <div class="dcg-fa-sidebox">
                 ${tipoBoxHtml(disco.tipo_ripeo)}
