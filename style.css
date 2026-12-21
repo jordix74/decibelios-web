@@ -493,6 +493,36 @@ a:hover {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
+/* Barra de filtros alineada en 1 sola fila en ordenador */
+@media (min-width: 901px) {
+  .dcg-filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dcg-filter-bar .dcg-search-input {
+    flex: 1 1 130px !important;
+    min-width: 110px;
+    max-width: 150px !important;
+  }
+
+  .dcg-filter-bar .dcg-filter-select {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 115px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .dcg-filter-bar .dcg-btn-reset {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 900px) {
   .db-bottom-row {
     grid-template-columns: 1fr;
