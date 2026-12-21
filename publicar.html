@@ -309,7 +309,7 @@
           trackLines.push(tk);
         }
 
-        var rePos = new RegExp("^(" + OB + "A-D" + CB + "{1,2}|" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:-\\d{1,2})?|CD\\d+-\\d+)$", "i");
+      var rePos = new RegExp("^(" + OB + "A-D" + CB + "{1,2}|" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:[.\\-]\\d{1,2})?|CD\\d+[.\\-]\\d+)$", "i");
         var idx = 0;
         while (idx < trackLines.length) {
           var cur = trackLines.slice(idx, idx + 1).shift();
@@ -355,7 +355,7 @@
             if (fullTitle) parsedTracks.push({ pos: posVal, title: fullTitle, credit: "", dur: durFound });
             idx = scan;
           } else {
-            var mInline = cur.match(new RegExp("^(" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:-\\d{1,2})?|CD\\d+-\\d+)" + OB + "\\s.)\\-\\u2013\\u2014" + CB + "+(.+)$", "i"));
+        var mInline = cur.match(new RegExp("^(" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:[.\\-]\\d{1,2})?|CD\\d+[.\\-]\\d+)" + OB + "\\s.)\\-\\u2013\\u2014" + CB + "+(.+)$", "i"));
             if (mInline && mInline.slice(2, 3).shift() && mInline.slice(2, 3).shift().length > 1) {
               var sepIn = separarTituloYDuracion(mInline.slice(2, 3).shift());
               if (esLineaEditorialONota(sepIn.title)) break;
@@ -411,7 +411,7 @@
           var pos = "", dur = "";
           var mDur = l.match(/(?:\s+|\t+)(\d{1,2}:\d{2}(?::\d{2})?)$/);
           if (mDur && mDur.slice(1).shift()) { dur = mDur.slice(1).shift(); l = l.substring(0, mDur.index).trim(); }
-          var mPos = l.match(new RegExp("^(" + OB + "A-Za-z0-9-" + CB + "+)" + OB + "\\s.):\\-\\u2013\\u2014" + CB + "+(.+)$"));
+        var mPos = l.match(new RegExp("^(" + OB + "A-Za-z0-9.\\-" + CB + "+)(?:" + OB + "\\s.):\\-\\u2013\\u2014" + CB + "+|\\s+)(.+)$"));
           if (mPos) { l = mPos.pop().trim(); pos = mPos.pop(); }
           l = l.replace(/\t+/g, " ").replace(/\s*([\u2013\u2014\-])\s*/g, " \u2013 ").replace(/\s{2,}/g, " ").replace(/[\s-\u2013\u2014]+$/, "").trim();
           if (l) nuevas.push({ pos: pos, title: l, credit: "", dur: dur });
