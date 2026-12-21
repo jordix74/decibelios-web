@@ -55,6 +55,7 @@
       const params = new URLSearchParams(window.location.search);
       const editId = Number(params.get('edit')) || 0;
       const sb = DCG.sb;
+      await DCG.cargarLogosSellos();
       const dDomain = 'dis' + 'cogs.com';
       mount.innerHTML = `
         <div id="dcg-gen-app">
@@ -438,7 +439,7 @@
             '<div><strong style="font-size:16px;">' + DCG.esc(artist || 'Artista') + ' - ' + DCG.esc(album || '\u00c1lbum') + '</strong><br>' +
             '<span style="font-size:12px;color:#555;">' + DCG.esc([label, released, genres, styles].filter(Boolean).join(' \u2022 ')) + '</span></div>' +
           '</div>' +
-          (labelLogo ? '<img src="' + DCG.esc(labelLogo) + '" alt="Logo Sello" style="max-width:85px;max-height:46px;object-fit:contain;border:1px solid #e2e8f0;background:#fff;padding:4px;border-radius:4px;">' : '') +
+          (labelLogo && /^https?:\/\//i.test(labelLogo) ? '<img src="' + DCG.esc(labelLogo) + '" alt="Logo Sello" onerror="this.style.display=\'none\'" style="max-width:85px;max-height:46px;object-fit:contain;border:1px solid #e2e8f0;background:#fff;padding:4px;border-radius:4px;">' : '') +
         '</div>';
         var tags = [artist, label, saga, released, genres, styles].filter(Boolean).join(", ");
         getEl("dcg_tags_view").innerHTML = "<strong>Etiquetas clicables que se generar\u00e1n autom\u00e1ticamente:</strong> " + (DCG.esc(tags) || "Rellena los datos arriba...");
