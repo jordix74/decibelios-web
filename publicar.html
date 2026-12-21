@@ -55,7 +55,14 @@
       const params = new URLSearchParams(window.location.search);
       const editId = Number(params.get('edit')) || 0;
       const sb = DCG.sb;
-      await DCG.cargarLogosSellos();
+      const { data: dbLogos } = await sb.from('label_logos').select('label_name, logo_url');
+      const logosMap = {};
+      (dbLogos || []).forEach(r => { if (r.label_name && r.logo_url) logosMap[r.label_name.toLowerCase().trim()] = r.logo_url; });
+      function obtenerLogoSello(nombre) {
+        const clean = (nombre || '').toLowerCase().trim();
+        return logosMap[clean] || DCG.buscarLogoSello(nombre) || '';
+      }
+
       const dDomain = 'dis' + 'cogs.com';
       mount.innerHTML = `
         <div id="dcg-gen-app">
@@ -186,7 +193,7 @@
       };
 
       getEl("dcg_label").addEventListener("input", function() {
-        var found = DCG.buscarLogoSello(this.value);
+        var found = obtenerLogoSello(this.value);
         if (found) { getEl("dcg_label_logo").value = found; generarFicha(); }
       });
 
@@ -244,7 +251,7 @@
         }
         if (labelVal) {
           getEl("dcg_label").value = labelVal;
-          var autoLogo = DCG.buscarLogoSello(labelVal);
+          var autoLogo = obtenerLogoSello(labelVal);
           if (autoLogo) getEl("dcg_label_logo").value = autoLogo;
         }
         if (catVal) getEl("dcg_catno").value = catVal;
@@ -489,7 +496,7 @@
         btn.disabled = true; status.style.color = "#0056b3"; status.textContent = "Guardando disco en el cat\u00e1logo...";
 
         var label = getEl("dcg_label").value.trim(), catno = getEl("dcg_catno").value.trim();
-        var labelLogo = getEl("dcg_label_logo").value.trim() || DCG.buscarLogoSello(label);
+        var labelLogo = getEl("dcg_label_logo").value.trim() || obtenerLogoSello(label);
         if (label && labelLogo) {
           await sb.from('label_logos').upsert({ label_name: label, logo_url: labelLogo }, { onConflict: 'label_name' });
         }
