@@ -130,6 +130,14 @@
         return `<div class="dcg-type-box"><div class="dcg-type-icon dcg-icon-vinyl"></div><div class="dcg-type-label">VINYL</div></div>`;
       }
 
+      function calidadPillText(bitrate) {
+        const b = (bitrate || '').toUpperCase();
+        if (b.includes('24 BIT') || b.includes('HI-RES')) return '24 BIT';
+        if (b.includes('WAV')) return 'WAV';
+        if (b.includes('FLAC')) return 'FLAC';
+        return 'MP3';
+      }
+
       async function renderFull() {
         const [{ data: comments }, { count: likesCount }, { data: myLike }] = await Promise.all([
           sb.from('comments').select('*, profiles:user_id(username, role, avatar_url)').eq('disco_id', discoId).order('id', { ascending: true }),
@@ -273,7 +281,7 @@
               </div>
               <div class="dcg-fa-sidebox">
                 ${tipoBoxHtml(disco.tipo_ripeo)}
-                <div class="dcg-fa-pillstat">MP3</div>
+                <div class="dcg-fa-pillstat">${calidadPillText(disco.bitrate)}</div>
                 <div class="dcg-fa-pillstat comm">${allComm.length}</div>
                 <button type="button" id="dcg-like-btn" class="dcg-fa-pillstat like ${myLike ? 'active' : ''}">${likesCount || 0} 👍</button>
               </div>
