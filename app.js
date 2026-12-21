@@ -395,9 +395,12 @@ window.DCG = (function() {
     canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
-    const filePath = `${folder}/${currentUser.id}_${Date.now()}.jpg`;
-    const { error } = await sb.storage.from(cfg.BUCKET_MEDIA).upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+    const keepAlpha = folder === 'logos' || file.type === 'image/png' || file.type === 'image/webp';
+    const mime = keepAlpha ? 'image/png' : 'image/jpeg';
+    const ext = keepAlpha ? 'png' : 'jpg';
+    const blob = await new Promise(res => canvas.toBlob(res, mime, 0.9));
+    const filePath = `${folder}/${currentUser.id}_${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from(cfg.BUCKET_MEDIA).upload(filePath, blob, { contentType: mime, upsert: true });
     if (error) throw error;
     const { data } = sb.storage.from(cfg.BUCKET_MEDIA).getPublicUrl(filePath);
     return data.publicUrl;
