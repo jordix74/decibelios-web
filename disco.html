@@ -32,10 +32,11 @@
     .dcg-fa-tlhead { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px 0; }
     .dcg-fa-tlhead h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: #111827; }
     .dcg-fa-tlhint { background: #f4f4f5; border: 1px solid #e4e4e7; color: #52525b; font-size: 11px; padding: 2px 9px; border-radius: 99px; }
-    .dcg-fa-trow { display: grid; grid-template-columns: 38px 26px 1fr 55px; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+    .dcg-fa-trow { display: grid; grid-template-columns: 32px 20px 1fr 55px; align-items: center; gap: 6px; padding: 6px 6px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; border-radius: 3px; transition: background 0.15s; }
     .dcg-fa-trow:hover { background: #fafafa; }
-    .dcg-fa-playcircle { width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 9px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-    .dcg-fa-playcircle.playing { background: #18181b; }
+    .dcg-fa-trow.is-playing { background: #ecfdf5 !important; border-bottom-color: #bbf7d0; font-weight: 700; }
+    .dcg-fa-playcircle { width: 17px; height: 17px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 8px; padding: 0; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dcg-fa-playcircle.playing { background: #16a34a; }
     .dcg-fa-totaldur { display: flex; justify-content: space-between; font-weight: 800; font-size: 12.5px; padding: 10px 4px; border-top: 1px solid #e4e4e7; margin-top: 4px; }
     .dcg-fa-actionbar { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 5px; padding: 9px 12px; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .dcg-fa-actleft, .dcg-fa-actright { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -415,10 +416,15 @@
         const playBtns = Array.from(document.querySelectorAll('.dcg-fa-playcircle'));
         let currentIdx = -1;
 
+        function clearPlayingRow() {
+          document.querySelectorAll('.dcg-fa-trow.is-playing').forEach(r => r.classList.remove('is-playing'));
+        }
+
         function playTrackByIndex(idx) {
           if (idx < 0 || idx >= playBtns.length) return;
           const btn = playBtns[idx];
           if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+          clearPlayingRow();
           activeBtn = btn;
           currentIdx = idx;
           audio.src = btn.dataset.url;
@@ -426,6 +432,8 @@
           audio.play().catch(() => alert('No se pudo cargar la muestra MP3 de esta pista.'));
           btn.textContent = '❚❚';
           btn.classList.add('playing');
+          const row = btn.closest('.dcg-fa-trow');
+          if (row) row.classList.add('is-playing');
           titleEl.textContent = `${disco.artista} — ${btn.dataset.title} (Muestra 30s)`;
           bar.classList.add('active');
           toggleBtn.textContent = '⏸ Pausar';
@@ -433,10 +441,12 @@
 
         playBtns.forEach((btn, idx) => {
           btn.onclick = () => {
+            const row = btn.closest('.dcg-fa-trow');
             if (activeBtn === btn && !audio.paused) {
               audio.pause();
               btn.textContent = '▶';
               btn.classList.remove('playing');
+              if (row) row.classList.remove('is-playing');
               toggleBtn.textContent = '▶ Reanudar';
               return;
             }
@@ -444,6 +454,7 @@
               audio.play();
               btn.textContent = '❚❚';
               btn.classList.add('playing');
+              if (row) row.classList.add('is-playing');
               toggleBtn.textContent = '⏸ Pausar';
               return;
             }
@@ -464,14 +475,17 @@
         };
 
         toggleBtn.onclick = () => {
+          const row = activeBtn ? activeBtn.closest('.dcg-fa-trow') : null;
           if (audio.paused) {
             audio.play();
             toggleBtn.textContent = '⏸ Pausar';
             if (activeBtn) { activeBtn.textContent = '❚❚'; activeBtn.classList.add('playing'); }
+            if (row) row.classList.add('is-playing');
           } else {
             audio.pause();
             toggleBtn.textContent = '▶ Reanudar';
             if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
+            if (row) row.classList.remove('is-playing');
           }
         };
 
@@ -484,6 +498,7 @@
         document.getElementById('dcg-player-close').onclick = () => {
           audio.pause();
           bar.classList.remove('active');
+          clearPlayingRow();
           if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
         };
 
@@ -491,6 +506,7 @@
           if (audio.currentTime >= 30) {
             audio.pause();
             audio.currentTime = 0;
+            clearPlayingRow();
             if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
             toggleBtn.textContent = '▶ Repetir';
           }
@@ -499,7 +515,6 @@
           timeEl.textContent = `0:${String(Math.floor(audio.currentTime)).padStart(2, '0')} / 0:30`;
         };
       }
-
 
       await renderFull();
     })();
