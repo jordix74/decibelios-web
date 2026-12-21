@@ -292,7 +292,9 @@
         function esLineaCabeceraNoPista(txt) {
           return /^x\s*(CD|Vinyl|LP|Cassette|File|DVD)\b/i.test(txt) ||
                  /^(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec)\s+\d{4}$/i.test(txt) ||
-                 /\((?:LP|CD|Cassette|Vinyl|7"|10"|12"|File),\s*(?:Album|Single|EP|Compilation|Limited Edition|Reissue|Promo)/i.test(txt);
+                 /^T[\u00edi]tulo\s*\(\s*Formato\s*\)/i.test(txt) ||
+                 /^Title\s*\(\s*Format\s*\)/i.test(txt) ||
+                 /\((?:LP|CD|Cassette|Vinyl|7"|10"|12"|File)[^)]*(?:Album|Single|EP|Compilation|Limited|Reissue|Promo|Maxi|Test Pressing)/i.test(txt);
         }
 
         var parsedTracks = [], trackLines = [], idxInicio = 0;
@@ -300,7 +302,7 @@
         for (var st = 0; st < lines.length; st++) {
           if (reHeaderTrack.test(lines.slice(st, st + 1).shift())) { idxInicio = st + 1; break; }
         }
-        var reStopSection = /^(Companies|Compa\u00f1\u00edas|Credits|Cr\u00e9ditos|Notes|Notas|Barcode|C\u00f3digo de Barras|Other Versions|Otras versiones|Recommendations|Recomendaciones|Reviews|Rese\u00f1as|Comments|Comentarios|Lists|Listas|Videos|V\u00eddeos|Release|Publicaci\u00f3n|Statistics|Estad\u00edsticas|Contributors|Colaboradores|Lo tienen|Lo quieren|Have|Want)(?:\s*:|\s+etc\.|\s*\(|$)/i;
+        var reStopSection = /^(Companies|Compa\u00f1\u00edas|Credits|Cr\u00e9ditos|Notes|Notas|Barcode|C\u00f3digo de Barras|Other Versions|Otras versiones|Recommendations|Recomendaciones|Reviews|Rese\u00f1as|Comments|Comentarios|Lists|Listas|Videos|V\u00eddeos|Release|Publicaci\u00f3n|Statistics|Estad\u00edsticas|Contributors|Colaboradores|Lo tienen|Lo quieren|Have|Want)(?:\s*[,:]|\s+etc\.|\s*\(|$)/i;
 
         for (var k = idxInicio; k < lines.length; k++) {
           var tk = lines.slice(k, k + 1).shift();
