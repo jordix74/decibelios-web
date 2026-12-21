@@ -51,6 +51,13 @@
     .dcg-btn-dl-open:hover { background: #0369a1; }
     .dcg-btn-discogs { background: #15803d; }
     .dcg-btn-discogs:hover { background: #166534; }
+    .dcg-vid-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; padding: 16px; }
+    .dcg-vid-modal.open { display: flex; }
+    .dcg-vid-box { background: #18181b; border: 1px solid #3f3f46; border-radius: 6px; width: 100%; max-width: 780px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.6); }
+    .dcg-vid-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #09090b; color: #fff; font-size: 13px; font-weight: 800; }
+    .dcg-vid-close { background: #dc2626; color: #fff; border: none; border-radius: 4px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .dcg-vid-frame { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+    .dcg-vid-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   </style>
 </head>
 <body>
@@ -75,7 +82,17 @@
     </div>
     <button type="button" class="dcg-top-btn" id="dcg-player-close">✕</button>
   </div>
-  
+
+    <div id="dcg-vid-modal" class="dcg-vid-modal" onclick="if(event.target===this) DCG_closeVideoModal()">
+    <div class="dcg-vid-box">
+      <div class="dcg-vid-head">
+        <span id="dcg-vid-title">▶ Reproduciendo vídeo</span>
+        <button type="button" class="dcg-vid-close" onclick="DCG_closeVideoModal()">✕ CERRAR</button>
+      </div>
+      <div id="dcg-vid-frame" class="dcg-vid-frame"></div>
+    </div>
+    </div>
+ 
   <script>
     (async function() {
       const { user, profile } = await DCG.initSession();
@@ -299,7 +316,7 @@
                 ${(isAuthor || isStaff) ? `<button type="button" class="dcg-fa-smbtn" style="color:#dc2626;" id="dcg-del-disco">🗑️ Borrar</button>` : ''}
               </div>
               <div class="dcg-fa-actright">
-                ${disco.link_youtube ? `<a href="${DCG.esc(disco.link_youtube)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</a>` : ''}
+                ${disco.link_youtube ? `<button type="button" onclick="DCG_openVideoModal('${DCG.esc(disco.link_youtube)}', '${DCG.esc(disco.artista + ' - ' + disco.titulo)}')" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</button>` : ''}
                 ${dlButtonHtml}
                 ${disco.link_discogs ? `<a href="${DCG.esc(disco.link_discogs)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-discogs">Ver en Discogs</a>` : ''}
               </div>
@@ -521,6 +538,24 @@
         };
       }
 
+    window.DCG_openVideoModal = function(rawUrl, title) {
+      let embedUrl = rawUrl;
+      const ytMatch = rawUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (ytMatch) {
+        embedUrl = ['https://www', 'youtube', 'com/embed/' + ytMatch[1] + '?autoplay=1&rel=0'].join('.');
+      } else if (rawUrl.includes('spotify') && !rawUrl.includes('/embed/')) {
+        embedUrl = rawUrl.replace('/track/', '/embed/track/').replace('/album/', '/embed/album/').replace('/playlist/', '/embed/playlist/');
+      }
+      document.getElementById('dcg-vid-title').textContent = '▶ ' + (title || 'Vídeo');
+      document.getElementById('dcg-vid-frame').innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      document.getElementById('dcg-vid-modal').classList.add('open');
+    };
+
+    window.DCG_closeVideoModal = function() {
+      document.getElementById('dcg-vid-modal').classList.remove('open');
+      document.getElementById('dcg-vid-frame').innerHTML = '';
+    };
+      
       await renderFull();
     })();
   </script>
