@@ -178,7 +178,7 @@
           if (sello && !(d.sello || '').toLowerCase().includes(sello)) return false;
           if (saga && (d.saga || '').trim().toLowerCase() !== saga) return false;
           if (q) {
-            const hay = `${d.artista} ${d.titulo} ${d.sello} ${d.anio} ${d.pais} ${d.generos} ${d.estilos} ${d.ref_discogs} ${d.saga}`.toLowerCase();
+        const hay = `${d.artista} ${d.titulo} ${d.sello} ${d.anio} ${d.pais} ${d.generos} ${d.estilos} ${d.formato_fisico} ${d.tipo_ripeo} ${d.ref_discogs} ${d.saga}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
