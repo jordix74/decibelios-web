@@ -38,46 +38,110 @@
         const list = discos || [];
         const cList = comms || [];
 
+        const topArtistas = {};
+        const topAnios = {};
+        const topSellos = {};
+        const topFormatos = {};
+        const topPaises = {};
+        const topGeneros = {};
         const topEstilos = {};
-        const topDecadas = {};
         const topUploaders = {};
+
         list.forEach(d => {
-          (d.estilos || d.generos || '').split(',').forEach(st => {
+          const art = (d.artista || '').trim();
+          if (art && !/^varios|^various/i.test(art)) {
+            topArtistas[art] = (topArtistas[art] || 0) + 1;
+          }
+          const anio = (d.anio || '').trim();
+          if (/^\d{4}$/.test(anio)) {
+            topAnios[anio] = (topAnios[anio] || 0) + 1;
+          }
+          const sello = (d.sello || '').split(' - ')[0].trim();
+          if (sello) {
+            topSellos[sello] = (topSellos[sello] || 0) + 1;
+          }
+          const fmt = (d.tipo_ripeo || '').trim();
+          if (fmt) {
+            topFormatos[fmt] = (topFormatos[fmt] || 0) + 1;
+          }
+          const pais = (d.pais || '').trim();
+          if (pais) {
+            topPaises[pais] = (topPaises[pais] || 0) + 1;
+          }
+          (d.generos || '').split(',').forEach(g => {
+            const k = g.trim();
+            if (k) topGeneros[k] = (topGeneros[k] || 0) + 1;
+          });
+          (d.estilos || '').split(',').forEach(st => {
             const k = st.trim();
             if (k) topEstilos[k] = (topEstilos[k] || 0) + 1;
           });
-          if (d.anio && /^\d{4}$/.test(d.anio)) {
-            const dec = d.anio.slice(0, 3) + '0s';
-            topDecadas[dec] = (topDecadas[dec] || 0) + 1;
-          }
           const u = d.profiles?.username || 'Admin';
           topUploaders[u] = (topUploaders[u] || 0) + 1;
         });
 
-        const rankHtml = (obj, limit = 8) => Object.entries(obj)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, limit)
-          .map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e5e7eb;"><span>${DCG.esc(k)}</span><strong>${v}</strong></div>`)
-          .join('') || '<div style="color:#6b7280;">Sin datos todavía.</div>';
+        const total = list.length || 1;
+        const rankHtml = (obj, limit = 10) => {
+          const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit);
+          if (!entries.length) return '<div style="color:#6b7280;font-size:12px;">Sin datos todavía.</div>';
+          const maxVal = entries[0][1] || 1;
+          return entries.map(([k, v]) => {
+            const pctBar = Math.round((v / maxVal) * 100);
+            const pctTotal = Math.round((v / total) * 100);
+            return `
+              <div style="padding:5px 0;border-bottom:1px dashed #e5e7eb;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+                  <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%;">${DCG.esc(k)}</span>
+                  <span><strong>${v}</strong> <span style="color:#71717a;font-size:10.5px;">(${pctTotal}%)</span></span>
+                </div>
+                <div style="height:5px;background:#f1f5f9;border-radius:99px;overflow:hidden;">
+                  <div style="height:100%;width:${pctBar}%;background:#dc2626;border-radius:99px;"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        };
 
         mount.innerHTML = `
           <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">📊 ESTADÍSTICAS DEL CATÁLOGO DECIBELIOS</h2>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
             <div class="db-mod-card">
               <div class="db-mod-head"><span>RESUMEN GENERAL</span><span class="db-mod-badge">${list.length} discos</span></div>
-              <div style="line-height:1.8;">
+              <div style="line-height:1.9;font-size:12.5px;">
                 <div>• Total de ediciones: <strong>${list.length}</strong></div>
                 <div>• Total de comentarios: <strong>${cList.length}</strong></div>
                 <div>• Con muestras de audio: <strong>${list.filter(d => d.archive_url).length}</strong></div>
+                <div>• Sellos distintos: <strong>${Object.keys(topSellos).length}</strong></div>
+                <div>• Países representados: <strong>${Object.keys(topPaises).length}</strong></div>
               </div>
             </div>
             <div class="db-mod-card">
-              <div class="db-mod-head"><span>TOP ESTILOS</span><span class="db-mod-badge">Géneros</span></div>
-              ${rankHtml(topEstilos)}
+              <div class="db-mod-head"><span>TOP ARTISTAS</span><span class="db-mod-badge">Top 10</span></div>
+              ${rankHtml(topArtistas)}
             </div>
             <div class="db-mod-card">
-              <div class="db-mod-head"><span>POR DÉCADAS</span><span class="db-mod-badge">Años</span></div>
-              ${rankHtml(topDecadas)}
+              <div class="db-mod-head"><span>TOP AÑOS</span><span class="db-mod-badge">Edición</span></div>
+              ${rankHtml(topAnios)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>TOP SELLOS</span><span class="db-mod-badge">Discográficas</span></div>
+              ${rankHtml(topSellos)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>FORMATOS</span><span class="db-mod-badge">Soporte</span></div>
+              ${rankHtml(topFormatos)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>PAÍS DE EDICIÓN</span><span class="db-mod-badge">Origen</span></div>
+              ${rankHtml(topPaises)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>GÉNEROS PRINCIPALES</span><span class="db-mod-badge">Géneros</span></div>
+              ${rankHtml(topGeneros)}
+            </div>
+            <div class="db-mod-card">
+              <div class="db-mod-head"><span>TOP ESTILOS</span><span class="db-mod-badge">Subgéneros</span></div>
+              ${rankHtml(topEstilos)}
             </div>
             <div class="db-mod-card">
               <div class="db-mod-head"><span>TOP COLABORADORES</span><span class="db-mod-badge">Aportes</span></div>
@@ -85,7 +149,9 @@
             </div>
           </div>
         `;
-      } else if (view === 'miembros') {
+      }
+
+      else if (view === 'miembros') {
         document.title = 'Miembros — DECIBELIOS';
         const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
         mount.innerHTML = `
