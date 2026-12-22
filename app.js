@@ -8,6 +8,157 @@ window.DCG = (function() {
   let currentUser = null;
   let currentProfile = null;
   let unreadPMs = 0;
+  let notificationsList = [];
+  let unreadNotifsCount = 0;
+
+  async function loadNotifications() {
+    if (!currentUser) return;
+    try {
+      const [{ data: myDiscos }, { data: myComms }] = await Promise.all([
+        sb.from('discos').select('id, artista, titulo').eq('user_id', currentUser.id),
+        sb.from('comments').select('id, disco_id').eq('user_id', currentUser.id)
+      ]);
+
+      const discoMap = {};
+      (myDiscos || []).forEach(d => { discoMap[d.id] = `${d.artista} - ${d.titulo}`; });
+      const discoIds = Object.keys(discoMap).map(Number);
+
+      const commDiscoMap = {};
+      (myComms || []).forEach(c => { commDiscoMap[c.id] = c.disco_id; });
+      const commIds = Object.keys(commDiscoMap).map(Number);
+
+      const items = [];
+      const seenKeys = JSON.parse(localStorage.getItem('dcg_seen_notifs_' + currentUser.id) || '[]');
+      const seenSet = new Set(seenKeys);
+
+      if (discoIds.length) {
+        const [{ data: newComms }, { data: newLikes }] = await Promise.all([
+          sb.from('comments')
+            .select('id, disco_id, user_id, created_at, profiles:user_id(username)')
+            .in('disco_id', discoIds)
+            .neq('user_id', currentUser.id)
+            .order('id', { ascending: false })
+            .limit(15),
+          sb.from('likes')
+            .select('id, disco_id, user_id, profiles:user_id(username)')
+            .in('disco_id', discoIds)
+            .neq('user_id', currentUser.id)
+            .order('id', { ascending: false })
+            .limit(15)
+        ]);
+
+        (newComms || []).forEach(c => {
+          const key = 'c_' + c.id;
+          items.push({
+            key,
+            sortId: Number(c.id) || 0,
+            discoId: c.disco_id,
+            icon: '💬',
+            text: `<strong>${esc(c.profiles?.username || 'Alguien')}</strong> comentó en <strong>${esc(discoMap[c.disco_id] || 'tu disco')}</strong>`,
+            date: c.created_at ? formatDate(c.created_at) : 'Reciente',
+            unread: !seenSet.has(key)
+          });
+        });
+
+        (newLikes || []).forEach(l => {
+          const key = 'l_' + l.id;
+          items.push({
+            key,
+            sortId: Number(l.id) || 0,
+            discoId: l.disco_id,
+            icon: '👍',
+            text: `A <strong>${esc(l.profiles?.username || 'Alguien')}</strong> le gusta <strong>${esc(discoMap[l.disco_id] || 'tu disco')}</strong>`,
+            date: 'Me gusta en ficha',
+            unread: !seenSet.has(key)
+          });
+        });
+      }
+
+      if (commIds.length) {
+        const { data: cLikes } = await sb.from('comment_likes')
+          .select('id, comment_id, user_id, profiles:user_id(username)')
+          .in('comment_id', commIds)
+          .neq('user_id', currentUser.id)
+          .order('id', { ascending: false })
+          .limit(10);
+
+        (cLikes || []).forEach(cl => {
+          const key = 'cl_' + cl.id;
+          const dId = commDiscoMap[cl.comment_id];
+          items.push({
+            key,
+            sortId: Number(cl.id) || 0,
+            discoId: dId,
+            icon: '❤️',
+            text: `A <strong>${esc(cl.profiles?.username || 'Alguien')}</strong> le gustó tu comentario`,
+            date: 'Me gusta en comentario',
+            unread: !seenSet.has(key)
+          });
+        });
+      }
+
+      items.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
+      notificationsList = items.slice(0, 20);
+      unreadNotifsCount = notificationsList.filter(i => i.unread).length;
+    } catch (e) {}
+  }
+
+  function toggleNotifDropdown(ev) {
+    if (ev) ev.stopPropagation();
+    let box = document.getElementById('dcg-notif-dropdown');
+    if (box) {
+      box.remove();
+      return;
+    }
+
+    if (currentUser && notificationsList.length) {
+      try {
+        const prev = JSON.parse(localStorage.getItem('dcg_seen_notifs_' + currentUser.id) || '[]');
+        const merged = [...new Set([...prev, ...notificationsList.map(n => n.key)])].slice(-100);
+        localStorage.setItem('dcg_seen_notifs_' + currentUser.id, JSON.stringify(merged));
+      } catch (e) {}
+      notificationsList.forEach(n => { n.unread = false; });
+      unreadNotifsCount = 0;
+      const badge = document.getElementById('dcg-notif-badge');
+      if (badge) badge.remove();
+    }
+
+    box = document.createElement('div');
+    box.id = 'dcg-notif-dropdown';
+    box.style.cssText = 'position:fixed;top:44px;right:16px;width:330px;max-width:92vw;background:#ffffff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.22);z-index:99999;overflow:hidden;color:#18181b;font-size:12px;';
+
+    const rowsHtml = notificationsList.length
+      ? notificationsList.map(n => `
+          <a href="disco.html?id=${n.discoId}" style="display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#18181b;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
+            <span style="font-size:15px;line-height:1.2;">${n.icon}</span>
+            <div style="flex:1;min-width:0;line-height:1.35;">
+              <div>${n.text}</div>
+              <div style="font-size:10.5px;color:#71717a;margin-top:2px;">${n.date}</div>
+            </div>
+          </a>
+        `).join('')
+      : '<div style="padding:18px 12px;text-align:center;color:#71717a;">No tienes notificaciones recientes.</div>';
+
+    box.innerHTML = `
+      <div style="background:#18181b;color:#ffffff;padding:8px 12px;font-weight:800;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;">
+        <span>🔔 Notificaciones</span>
+        <button type="button" onclick="document.getElementById('dcg-notif-dropdown')?.remove()" style="background:none;border:none;color:#a1a1aa;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+      <div style="max-height:310px;overflow-y:auto;">${rowsHtml}</div>
+    `;
+    document.body.appendChild(box);
+
+    setTimeout(() => {
+      document.addEventListener('click', function closeDrop(e) {
+        const el = document.getElementById('dcg-notif-dropdown');
+        if (el && !el.contains(e.target)) {
+          el.remove();
+          document.removeEventListener('click', closeDrop);
+        }
+      });
+    }, 10);
+  }
+
 
   function esc(str) {
     return String(str || '')
@@ -97,8 +248,10 @@ window.DCG = (function() {
         .eq('receiver_id', currentUser.id)
         .eq('is_read', false);
       unreadPMs = count || 0;
+      await loadNotifications();
     }
     renderTopbar();
+
     return { user: currentUser, profile: currentProfile };
   }
 
@@ -201,11 +354,15 @@ window.DCG = (function() {
             ${badgeRole}
           </a>
         </div>
-        <div class="dcg-topbar-right">
+               <div class="dcg-topbar-right">
+          <button type="button" class="dcg-top-btn" onclick="DCG.toggleNotifDropdown(event)" title="Notificaciones">
+            🔔 ${unreadNotifsCount > 0 ? `<span class="dcg-badge-count" id="dcg-notif-badge">${unreadNotifsCount}</span>` : ''}
+          </button>
           <button type="button" class="dcg-top-btn" onclick="DCG.openPMModal()">
             ✉️ Mensajes ${unreadPMs > 0 ? `<span class="dcg-badge-count">${unreadPMs}</span>` : ''}
           </button>
           ${staffBtn}
+
           <a href="publicar.html" class="dcg-top-btn red">+ Subir Disco</a>
           <button type="button" class="dcg-top-btn" onclick="DCG.logout()">Salir</button>
         </div>
@@ -452,6 +609,7 @@ window.DCG = (function() {
     openAuthModal,
     logout,
     openPMModal,
+    toggleNotifDropdown,
     uploadOptimizedImage,
     resolverMuestrasMP3,
     getUser: () => currentUser,
