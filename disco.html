@@ -317,7 +317,7 @@
                 ${(isAuthor || isStaff) ? `<button type="button" class="dcg-fa-smbtn" style="color:#dc2626;" id="dcg-del-disco">🗑️ Borrar</button>` : ''}
               </div>
               <div class="dcg-fa-actright">
-                ${disco.link_youtube ? `<button type="button" onclick="DCG_openVideoModal('${DCG.esc(disco.link_youtube)}', '${DCG.esc(disco.artista + ' - ' + disco.titulo)}')" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</button>` : ''}
+                ${disco.link_youtube ? `<button type="button" id="dcg-video-btn" data-url="${DCG.esc(disco.link_youtube)}" data-title="${DCG.esc(disco.artista + ' - ' + disco.titulo)}" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</button>` : ''}
                 ${dlButtonHtml}
                 ${disco.link_discogs ? `<a href="${DCG.esc(disco.link_discogs)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-discogs">Ver en Discogs</a>` : ''}
               </div>
@@ -339,6 +339,13 @@
             alert('Debes escribir "Muchas gracias" para desbloquear la descarga.');
             const ta = document.getElementById('dcg-comm-text');
             if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+          };
+        }
+
+        const videoBtn = document.getElementById('dcg-video-btn');
+        if (videoBtn) {
+          videoBtn.onclick = () => {
+            DCG_openVideoModal(videoBtn.dataset.url, videoBtn.dataset.title);
           };
         }
 
