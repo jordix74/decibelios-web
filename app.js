@@ -105,6 +105,60 @@ window.DCG = (function() {
         });
       }
 
+      // 2. Aviso de nuevos registros (solo para Admin)
+      if (currentProfile && currentProfile.role === 'admin') {
+        const { data: newUsers } = await sb.from('profiles')
+          .select('id, username, avatar_url, created_at')
+          .neq('id', currentUser.id)
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        (newUsers || []).forEach(u => {
+          const key = 'u_' + u.id;
+          items.push({
+            key,
+            sortId: new Date(u.created_at || 0).getTime(),
+            href: 'paginas.html?v=admin',
+            icon: '🆕',
+            username: u.username || 'Nuevo miembro',
+            avatarUrl: u.avatar_url || '',
+            text: `Nuevo miembro registrado: <strong>${esc(u.username)}</strong>`,
+            date: u.created_at ? formatDate(u.created_at) : 'Nuevo registro',
+            unread: !seenSet.has(key)
+          });
+        });
+      }
+
+      // 4. Notificaciones cuando mencionan @tu_nick en cualquier comentario
+      if (currentProfile && currentProfile.username) {
+        const myNick = currentProfile.username;
+        const { data: mentionComms } = await sb.from('comments')
+          .select('id, disco_id, user_id, body, created_at, profiles:user_id(username, avatar_url), discos:disco_id(artista, titulo)')
+          .neq('user_id', currentUser.id)
+          .ilike('body', `%@${myNick}%`)
+          .order('id', { ascending: false })
+          .limit(15);
+
+        const mentionRegex = new RegExp(`@${myNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zA-Z0-9_.-])`, 'i');
+        (mentionComms || []).forEach(mc => {
+          if (!mentionRegex.test(mc.body || '')) return;
+          const key = 'm_' + mc.id;
+          const discoTitle = mc.discos ? `${mc.discos.artista} - ${mc.discos.titulo}` : 'una ficha';
+          items.push({
+            key,
+            sortId: Number(mc.id) || 0,
+            discoId: mc.disco_id,
+            icon: '📣',
+            username: mc.profiles?.username || 'Alguien',
+            avatarUrl: mc.profiles?.avatar_url || '',
+            text: `<strong>${esc(mc.profiles?.username || 'Alguien')}</strong> te mencionó en <strong>${esc(discoTitle)}</strong>`,
+            date: mc.created_at ? formatDate(mc.created_at) : 'Reciente',
+            unread: !seenSet.has(key)
+          });
+        });
+      }
+
+       
       const visibleItems = items.filter(i => !delSet.has(i.key));
       visibleItems.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
       notificationsList = visibleItems.slice(0, 20);
@@ -144,7 +198,7 @@ window.DCG = (function() {
             : `<div style="width:32px;height:32px;border-radius:50%;background:#18181b;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;">${esc((n.username || 'U').charAt(0).toUpperCase())}</div>`;
           return `
             <div data-notif-key="${esc(n.key)}" style="display:flex;align-items:center;border-bottom:1px solid #f1f5f9;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
-              <a href="disco.html?id=${n.discoId}" style="display:flex;gap:10px;align-items:center;padding:9px 8px 9px 12px;text-decoration:none;color:#18181b;flex:1;min-width:0;">
+              <a href="${n.href || ('disco.html?id=' + n.discoId)}" style="display:flex;gap:10px;align-items:center;padding:9px 8px 9px 12px;text-decoration:none;color:#18181b;flex:1;min-width:0;">
                 <div style="position:relative;flex-shrink:0;">
                   ${avHtml}
                   <span style="position:absolute;bottom:-2px;right:-3px;background:#fff;border-radius:50%;font-size:11px;line-height:1;padding:1px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${n.icon}</span>
@@ -538,7 +592,7 @@ window.DCG = (function() {
     window.location.reload();
   }
 
-  async function openPMModal(toUsername = '') {
+  async function openPMModal(toUsername = '', defaultSubject = '', defaultBody = '') {
     if (!currentUser) { openAuthModal('login'); return; }
     let ov = document.getElementById('dcg-pm-modal');
     if (!ov) {
@@ -575,10 +629,11 @@ window.DCG = (function() {
       <form id="dcg-pm-form" style="background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:12px;">
         <div style="font-weight:800;font-size:11.5px;margin-bottom:8px;text-transform:uppercase;">Enviar nuevo mensaje</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <input type="text" id="dcg-pm-to" placeholder="Usuario destino" value="${esc(toUsername)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
-          <input type="text" id="dcg-pm-subj" placeholder="Asunto" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
+      <input type="text" id="dcg-pm-to" placeholder="Usuario destino" value="${esc(toUsername)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
+          <input type="text" id="dcg-pm-subj" placeholder="Asunto" value="${esc(defaultSubject)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
         </div>
-        <textarea id="dcg-pm-body" rows="2" placeholder="Escribe tu mensaje..." required style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;margin-bottom:8px;"></textarea>
+        <textarea id="dcg-pm-body" rows="3" placeholder="Escribe tu mensaje..." required style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;margin-bottom:8px;">${esc(defaultBody)}</textarea>
+
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span id="dcg-pm-status" style="font-size:11.5px;font-weight:700;color:#dc2626;"></span>
           <button type="submit" class="dcg-dl-unlocked" style="padding:6px 14px;">Enviar MP</button>
