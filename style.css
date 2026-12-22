@@ -1375,6 +1375,32 @@ footer {
   }
 }
 
+/* Transición suave entre páginas y reserva de altura sin saltos */
+#dcg-topbar {
+  min-height: 38px;
+  background: #18181b;
+}
+
+#dcg-shell-header {
+  min-height: 158px;
+}
+
+.dcg-main-box {
+  min-height: 480px;
+  animation: dcgFadeIn 0.28s ease-out;
+}
+
+@keyframes dcgFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 
 
 
