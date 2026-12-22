@@ -45,13 +45,30 @@
   </div>
   <script>
     (async function() {
-      const { user } = await DCG.initSession();
+      const { user, profile } = await DCG.initSession();
       DCG.renderShell('publicar');
       const mount = document.getElementById('dcg-pub-mount');
       if (!user) {
         mount.innerHTML = '<div class="dcg-gen-box" style="text-align:center;padding:36px 20px;"><h2>🔒 Acceso restringido</h2><p>Inicia sesión para publicar fichas.</p><button type="button" class="dcg-dl-unlocked" onclick="DCG.openAuthModal(\'login\')">Iniciar Sesión</button></div>';
         return;
       }
+      const rolesPermitidos = ['admin', 'mod', 'colaborador'];
+      if (!profile || !rolesPermitidos.includes(profile.role)) {
+        mount.innerHTML = `
+          <div class="dcg-gen-box" style="text-align:center;padding:36px 20px;">
+            <h2>🔒 Permisos insuficientes</h2>
+            <p style="max-width:480px;margin:10px auto 18px auto;color:#3f3f46;line-height:1.5;">
+              Solo los <strong>Administradores</strong>, <strong>Moderadores</strong> y <strong>Colaboradores</strong> pueden publicar o editar fichas en el catálogo de DECIBELIOS.
+            </p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <a href="index.html" class="dcg-gen-btn dcg-btn-gray" style="text-decoration:none;padding:10px 16px;">Volver al Catálogo</a>
+              <button type="button" class="dcg-dl-unlocked" onclick="DCG.openPMModal('L3G3Nd')">Solicitar rango Colaborador</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const params = new URLSearchParams(window.location.search);
       const editId = Number(params.get('edit')) || 0;
       const sb = DCG.sb;
