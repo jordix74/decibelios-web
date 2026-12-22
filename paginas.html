@@ -229,17 +229,45 @@
             window.location.reload();
           };
         }
-      } else if (view === 'tutorial') {
+      } 
+      if (view === 'tutorial') {
         document.title = 'Tutorial — DECIBELIOS';
         mount.innerHTML = `
-          <h2 style="margin:0 0 12px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">📖 GUÍA Y TUTORIAL DE USO</h2>
-          <div style="line-height:1.75;font-size:13px;color:#27272a;">
-            <p><strong>1. Cómo descargar un disco:</strong> Entra en la ficha del lanzamiento y deja un comentario de agradecimiento (con al menos <strong>2 palabras de 6 letras</strong>, por ejemplo: <em>"Muchas gracias"</em>). El botón verde <strong>Descargar Disco</strong> se desbloqueará al instante.</p>
-            <p><strong>2. Escuchar muestras MP3 de 30 segundos:</strong> Pulsa el botón rojo <strong>▶</strong> junto a cualquier pista para escuchar la muestra directamente en el reproductor inferior.</p>
-            <p><strong>3. Cómo aportar nuevos discos:</strong> Pulsa en <strong>+ Publicar Disco</strong>, abre el lanzamiento en Discogs, copia todo el texto (<code>Ctrl+A</code> y <code>Ctrl+C</code>), pégalo en el asistente y pulsa <strong>Rellenar Ficha Automáticamente</strong>.</p>
+          <div style="font-family:Arial,Helvetica,sans-serif; color:#222;">
+            <h1 style="background:#18181b; color:#ffffff; font-size:14px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; padding:11px 16px; margin:0 0 18px 0; border-radius:5px; border-bottom:3px solid #dc2626;">
+              Tutorial • Cómo usar el catálogo y subir discos
+            </h1>
+
+            <div style="display:flex; flex-direction:column; gap:14px; font-size:13px; line-height:1.6;">
+              <div style="background:#f8fafc; border-left:4px solid #1b8a3c; padding:12px 16px; border-radius:0 5px 5px 0;">
+                <strong style="font-size:13.5px; color:#111;">1. Buscar y filtrar discos en el catálogo</strong>
+                <p style="margin:4px 0 0 0; color:#444;">
+                  Usa el buscador superior para escribir cualquier artista, álbum, sello o año, o utiliza los <strong>6 desplegables</strong> (Formatos, Artistas, Años, Estilos, Sellos y Sagas) para filtrar al instante. También puedes pulsar <em>Sintonía</em> en la cabecera para escuchar la intro del archivo.
+                </p>
+              </div>
+
+              <div style="background:#f8fafc; border-left:4px solid #0066cc; padding:12px 16px; border-radius:0 5px 5px 0;">
+                <strong style="font-size:13.5px; color:#111;">2. Escuchar muestras y desbloquear descargas</strong>
+                <p style="margin:4px 0 0 0; color:#444;">
+                  Al entrar en cualquier disco verás su ficha completa. Pulsa el botón rojo <strong>▶</strong> junto a cada pista para escuchar una muestra de 30 segundos o el botón <strong>▶ Ver video</strong> para abrir el videoclip en ventana modal sin salir de la web. Para desbloquear el botón <strong>Descargar</strong>, deja un comentario de agradecimiento escribiendo <em>“Muchas gracias”</em> y el botón pasará a color azul.
+                </p>
+              </div>
+
+              <div style="background:#f8fafc; border-left:4px solid #dc2626; padding:12px 16px; border-radius:0 5px 5px 0;">
+                <strong style="font-size:13.5px; color:#111;">3. Publicar un nuevo disco (+ Publicar Disco)</strong>
+                <p style="margin:4px 0 0 0; color:#444;">
+                  Pulsa el botón verde <strong>+ PUBLICAR DISCO</strong> en la barra de navegación. Copia el contenido de la página del lanzamiento en Discogs (<code>Ctrl+A</code> y <code>Ctrl+C</code>), pégalo en el importador automático y pulsa <strong>Rellenar ficha automáticamente</strong>. Añade la portada, tu enlace de descarga y, si quieres, la carpeta de muestras MP3 antes de publicar.
+                </p>
+              </div>
+            </div>
+
+            <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e5e5e5; text-align:right;">
+              <a href="index.html" style="display:inline-block; background:#18181b; color:#fff !important; text-decoration:none; font-size:12px; font-weight:bold; padding:7px 14px; border-radius:4px;">← Volver al catálogo</a>
+            </div>
           </div>
         `;
-      } else if (view === 'admin') {
+      }
+      else if (view === 'admin') {
         if (!profile || (profile.role !== 'admin' && profile.role !== 'mod')) {
           mount.innerHTML = '<div style="padding:30px;text-align:center;color:#dc2626;font-weight:800;">⛔ Acceso exclusivo para Administración y Moderación.</div>';
           return;
