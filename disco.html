@@ -370,7 +370,9 @@
 
         document.getElementById('dcg-report-btn').onclick = () => {
           if (!user) { DCG.openAuthModal('login'); return; }
-          DCG.openPMModal('L3G3Nd');
+          const asunto = `⚠️ Reporte de ficha: ${disco.artista} - ${disco.titulo}`;
+          const cuerpo = `Hola L3G3Nd, reporto un problema (enlace caído o datos incorrectos) en este disco:\n${window.location.href}\n\nDetalles: `;
+          DCG.openPMModal('L3G3Nd', asunto, cuerpo);
         };
 
         document.getElementById('dcg-like-btn').onclick = async () => {
