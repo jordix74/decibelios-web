@@ -155,7 +155,7 @@
         const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
         mount.innerHTML = `
           <div class="dcg-page-card">
-            <h1 class="dcg-page-title">👥 MIEMBROS DE DECIBELIOS (${(users || []).length})</h1>
+       <h1 class="dcg-page-title" style="font-size:16px;">👥 MIEMBROS DE DECIBELIOS (${(users || []).length})</h1>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
               ${(users || []).map(u => {
                 const av = u.avatar_url
