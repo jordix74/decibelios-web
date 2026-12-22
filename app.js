@@ -34,13 +34,13 @@ window.DCG = (function() {
       if (discoIds.length) {
         const [{ data: newComms }, { data: newLikes }] = await Promise.all([
           sb.from('comments')
-            .select('id, disco_id, user_id, created_at, profiles:user_id(username)')
+            .select('id, disco_id, user_id, created_at, profiles:user_id(username, avatar_url)')
             .in('disco_id', discoIds)
             .neq('user_id', currentUser.id)
             .order('id', { ascending: false })
             .limit(15),
           sb.from('likes')
-            .select('id, disco_id, user_id, profiles:user_id(username)')
+            .select('id, disco_id, user_id, profiles:user_id(username, avatar_url)')
             .in('disco_id', discoIds)
             .neq('user_id', currentUser.id)
             .order('id', { ascending: false })
@@ -54,6 +54,8 @@ window.DCG = (function() {
             sortId: Number(c.id) || 0,
             discoId: c.disco_id,
             icon: '💬',
+            username: c.profiles?.username || 'Alguien',
+            avatarUrl: c.profiles?.avatar_url || '',
             text: `<strong>${esc(c.profiles?.username || 'Alguien')}</strong> comentó en <strong>${esc(discoMap[c.disco_id] || 'tu disco')}</strong>`,
             date: c.created_at ? formatDate(c.created_at) : 'Reciente',
             unread: !seenSet.has(key)
@@ -67,6 +69,8 @@ window.DCG = (function() {
             sortId: Number(l.id) || 0,
             discoId: l.disco_id,
             icon: '👍',
+            username: l.profiles?.username || 'Alguien',
+            avatarUrl: l.profiles?.avatar_url || '',
             text: `A <strong>${esc(l.profiles?.username || 'Alguien')}</strong> le gusta <strong>${esc(discoMap[l.disco_id] || 'tu disco')}</strong>`,
             date: 'Me gusta en ficha',
             unread: !seenSet.has(key)
@@ -76,7 +80,7 @@ window.DCG = (function() {
 
       if (commIds.length) {
         const { data: cLikes } = await sb.from('comment_likes')
-          .select('id, comment_id, user_id, profiles:user_id(username)')
+          .select('id, comment_id, user_id, profiles:user_id(username, avatar_url)')
           .in('comment_id', commIds)
           .neq('user_id', currentUser.id)
           .order('id', { ascending: false })
@@ -90,6 +94,8 @@ window.DCG = (function() {
             sortId: Number(cl.id) || 0,
             discoId: dId,
             icon: '❤️',
+            username: cl.profiles?.username || 'Alguien',
+            avatarUrl: cl.profiles?.avatar_url || '',
             text: `A <strong>${esc(cl.profiles?.username || 'Alguien')}</strong> le gustó tu comentario`,
             date: 'Me gusta en comentario',
             unread: !seenSet.has(key)
@@ -125,18 +131,26 @@ window.DCG = (function() {
 
     box = document.createElement('div');
     box.id = 'dcg-notif-dropdown';
-    box.style.cssText = 'position:fixed;top:44px;right:16px;width:330px;max-width:92vw;background:#ffffff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.22);z-index:99999;overflow:hidden;color:#18181b;font-size:12px;';
+    box.style.cssText = 'position:fixed;top:44px;right:16px;width:345px;max-width:92vw;background:#ffffff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.22);z-index:99999;overflow:hidden;color:#18181b;font-size:12px;';
 
     const rowsHtml = notificationsList.length
-      ? notificationsList.map(n => `
-          <a href="disco.html?id=${n.discoId}" style="display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#18181b;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
-            <span style="font-size:15px;line-height:1.2;">${n.icon}</span>
-            <div style="flex:1;min-width:0;line-height:1.35;">
-              <div>${n.text}</div>
-              <div style="font-size:10.5px;color:#71717a;margin-top:2px;">${n.date}</div>
-            </div>
-          </a>
-        `).join('')
+      ? notificationsList.map(n => {
+          const avHtml = n.avatarUrl
+            ? `<img src="${esc(n.avatarUrl)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;">`
+            : `<div style="width:32px;height:32px;border-radius:50%;background:#18181b;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;">${esc((n.username || 'U').charAt(0).toUpperCase())}</div>`;
+          return `
+            <a href="disco.html?id=${n.discoId}" style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#18181b;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
+              <div style="position:relative;flex-shrink:0;">
+                ${avHtml}
+                <span style="position:absolute;bottom:-2px;right:-3px;background:#fff;border-radius:50%;font-size:11px;line-height:1;padding:1px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${n.icon}</span>
+              </div>
+              <div style="flex:1;min-width:0;line-height:1.35;">
+                <div>${n.text}</div>
+                <div style="font-size:10.5px;color:#71717a;margin-top:2px;">${n.date}</div>
+              </div>
+            </a>
+          `;
+        }).join('')
       : '<div style="padding:18px 12px;text-align:center;color:#71717a;">No tienes notificaciones recientes.</div>';
 
     box.innerHTML = `
@@ -158,7 +172,6 @@ window.DCG = (function() {
       });
     }, 10);
   }
-
 
   function esc(str) {
     return String(str || '')
