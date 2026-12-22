@@ -95,7 +95,7 @@
   </div>
   <script>
     (async function() {
-      await DCG.initSession();
+     const { user } = await DCG.initSession();
       DCG.renderShell('inicio');
 
       const sb = DCG.sb;
@@ -223,7 +223,7 @@
         const start = (currentPage - 1) * perPage;
         const slice = filtered.slice(start, start + perPage);
 
-        tbody.innerHTML = slice.map(d => {
+             tbody.innerHTML = slice.map(d => {
           const logoUrl = d.logo_sello || DCG.buscarLogoSello(d.sello);
           const selloSolo = (d.sello || '').split(' - ')[0].trim();
           const tituloCompleto = `${d.artista || ''} - ${d.titulo || ''}${d.anio ? ' (' + d.anio + ')' : ''}${selloSolo ? ' ' + selloSolo : ''}`;
@@ -237,44 +237,46 @@
             `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${DCG.esc(tag).replace(/'/g, "\\'")}');" style="color:#52525b;text-decoration:none;" onmouseover="this.style.color='#dc2626';this.style.textDecoration='underline'" onmouseout="this.style.color='#52525b';this.style.textDecoration='none'">${DCG.esc(tag)}</a>`
           ).join(', ');
           const selloEsc = DCG.esc(selloSolo).replace(/'/g, "\\'");
-          const lastComm = (comments || []).find(c => c.disco_id === d.id);
-          const seenId = Number(localStorage.getItem('dcg_seen_comm_' + d.id) || 0);
-          const hasUnreadComm = lastComm && Number(lastComm.id) > seenId;
-          const markReadAttr = lastComm ? `onclick="localStorage.setItem('dcg_seen_comm_${d.id}', '${lastComm.id}')"` : '';
-          const rowBgStyle = hasUnreadComm ? `style="background-color:#fefce8;" title="Nuevo comentario sin leer" ${markReadAttr}` : markReadAttr;
 
-
+          const lastComm = latestCommByDisco[d.id];
+          const lastCommTime = lastComm ? new Date(lastComm.created_at).getTime() : 0;
+          const seenTime = seenDiscos[d.id] || 0;
+          const isOwnComm = user && lastComm && lastComm.user_id === user.id;
+          const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+          const hasUnreadComm = lastCommTime > 0 && !isOwnComm && (seenTime ? lastCommTime > seenTime : lastCommTime > sevenDaysAgo);
+          const rowBg = hasUnreadComm ? 'background:#fef9c3;' : '';
 
           return `
-            <tr ${rowBgStyle}>
-          
-              <td style="text-align:center;">${getTipoBox(d.tipo_ripeo)}</td>
-              <td style="text-align:center;">
+            <tr style="${rowBg}">
+              <td style="text-align:center;${rowBg}">${getTipoBox(d.tipo_ripeo)}</td>
+              <td style="text-align:center;${rowBg}">
                 <a href="disco.html?id=${d.id}" style="position:relative;display:inline-block;">
                   <img src="${DCG.esc(d.portada)}" class="dcg-fa-cover" loading="lazy" alt="">
                   ${hasAudio ? '<span style="position:absolute;bottom:2px;right:2px;background:#18181b;color:#fff;font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:2px;">🎧</span>' : ''}
                 </a>
               </td>
-              <td>
+              <td style="${rowBg}">
                 <a href="disco.html?id=${d.id}" class="dcg-fa-title">${DCG.esc(tituloCompleto)}</a>
+                ${hasUnreadComm ? '<div style="margin:3px 0;"><span style="display:inline-flex;align-items:center;gap:4px;background:#fef08a;border:1px solid #eab308;color:#854d0e;font-size:10px;font-weight:800;padding:1px 6px;border-radius:3px;">🟡 Nuevo</span></div>' : ''}
                 <div class="dcg-fa-sub">${tagsLinksHtml}</div>
               </td>
-              <td style="text-align:center;">
+              <td style="text-align:center;${rowBg}">
                 ${logoUrl
                   ? `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${selloEsc}');" title="Ver todos los discos de ${DCG.esc(selloSolo)}"><img src="${DCG.esc(logoUrl)}" class="dcg-sello-logo" style="margin:0 auto;max-height:36px;cursor:pointer;" alt="${DCG.esc(selloSolo)}"></a>`
                   : (selloSolo
                       ? `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${selloEsc}');" style="font-size:11px;color:#52525b;font-weight:700;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#52525b'">${DCG.esc(selloSolo)}</a>`
                       : '<span style="font-size:11px;color:#52525b;">—</span>')}
               </td>
-              <td style="text-align:center;">
+              <td style="text-align:center;${rowBg}">
                 <span class="dcg-bitrate-pill">${DCG.esc(d.bitrate || 'MP3 320 kbps')}</span>
               </td>
-              <td style="text-align:center;">
+              <td style="text-align:center;${rowBg}">
                 <a href="paginas.html?v=perfil&u=${encodeURIComponent(uploaderName)}" class="dcg-uploader-link">${DCG.esc(uploaderName)}</a>
               </td>
             </tr>
           `;
         }).join('');
+
 
         let btns = '';
         for (let p = 1; p <= totalPages; p++) {
