@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publicar / Editar Disco — DECIBELIOS</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script>
+    document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
+  </script>
+  <script src="config.js"></script>
+  <script src="app.js?v=2"></script>
+  <style>
+    #dcg-gen-app { font-family: Arial, sans-serif; color: #222; }
+    #dcg-gen-app * { box-sizing: border-box; }
+    .dcg-gen-box { background: #fff; border: 1px solid #d4d4d4; padding: 20px; border-radius: 6px; margin-bottom: 18px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .dcg-gen-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 16px; }
+    .dcg-gen-h2 { font-size: 18px; font-weight: bold; margin: 0; color: #111; }
+    .dcg-gen-h3 { font-size: 14px; font-weight: bold; margin: 16px 0 8px 0; color: #222; text-transform: uppercase; }
+    .dcg-gen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .dcg-gen-fg { margin-bottom: 8px; }
+    .dcg-gen-full { grid-column: 1 / -1; }
+    #dcg-gen-app label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #333; }
+    #dcg-gen-app input, #dcg-gen-app select, #dcg-gen-app textarea { width: 100%; padding: 8px 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; background: #fff; color: #222; display: block; }
+    .dcg-cover-row { display: flex; gap: 8px; align-items: center; }
+    .dcg-cover-row input { flex: 1; }
+    .dcg-bm-box { background: #e8f5e9; border: 1px solid #a5d6a7; padding: 14px; border-radius: 6px; margin-bottom: 18px; font-size: 13px; }
+    .dcg-gen-bulk { background: #eef4fb; border: 1px dashed #6699cc; padding: 12px; border-radius: 4px; margin-bottom: 12px; }
+    .dcg-gen-trow { display: grid; grid-template-columns: 55px 1fr 1fr 65px 32px; gap: 6px; margin-bottom: 6px; }
+    .dcg-gen-btn { padding: 8px 12px; border: none; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    .dcg-btn-blue { background: #0066cc; color: #fff; }
+    .dcg-btn-gray { background: #e2e6ea; color: #222; }
+    .dcg-btn-red { background: #dc3545; color: #fff; padding: 7px 0; }
+    .dcg-btn-clear { background: #fff; color: #dc3545; border: 1px solid #dc3545; padding: 6px 10px; font-size: 12px; }
+    .dcg-btn-publish { background: #1b8a3c; color: #fff; width: 100%; padding: 15px; font-size: 15px; margin: 14px 0 0 0; display: block; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .dcg-tags-display { width: 100%; font-size: 12px; background: #eef4fb; color: #0f172a; padding: 10px; border-radius: 4px; border: 1px solid #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="dcg-container">
+    <div id="dcg-shell-header"></div>
+    <div id="dcg-pub-mount" style="margin-top:12px;">
+      <div class="dcg-gen-box" style="text-align:center;padding:30px;color:#52525b;">Cargando generador de fichas...</div>
+    </div>
+  </div>
+  <script>
+    (async function() {
+      const { user, profile } = await DCG.initSession();
+      DCG.renderShell('publicar');
+      const mount = document.getElementById('dcg-pub-mount');
+      if (!user) {
+        mount.innerHTML = '<div class="dcg-gen-box" style="text-align:center;padding:36px 20px;"><h2>🔒 Acceso restringido</h2><p>Inicia sesión para publicar fichas.</p><button type="button" class="dcg-dl-unlocked" onclick="DCG.openAuthModal(\'login\')">Iniciar Sesión</button></div>';
+        return;
+      }
+      const rolesPermitidos = ['admin', 'mod', 'colaborador'];
+      if (!profile || !rolesPermitidos.includes(profile.role)) {
+        mount.innerHTML = `
+          <div class="dcg-gen-box" style="text-align:center;padding:36px 20px;">
+            <h2>🔒 Permisos insuficientes</h2>
+            <p style="max-width:480px;margin:10px auto 18px auto;color:#3f3f46;line-height:1.5;">
+              Solo los <strong>Administradores</strong>, <strong>Moderadores</strong> y <strong>Colaboradores</strong> pueden publicar o editar fichas en el catálogo de DECIBELIOS.
+            </p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <a href="index.html" class="dcg-gen-btn dcg-btn-gray" style="text-decoration:none;padding:10px 16px;">Volver al Catálogo</a>
+              <button type="button" class="dcg-dl-unlocked" onclick="DCG.openPMModal('L3G3Nd')">Solicitar rango Colaborador</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const editId = Number(params.get('edit')) || 0;
+      const sb = DCG.sb;
+      const logosMap = {};
+      try {
+        const [{ data: dbLogos }, { data: dbDiscos }] = await Promise.all([
+          sb.from('label_logos').select('label_name, logo_url'),
+          sb.from('discos').select('sello, logo_sello').not('logo_sello', 'is', null).neq('logo_sello', '')
+        ]);
+        (dbDiscos || []).forEach(d => {
+          const base = (d.sello || '').split(' - ').shift().toLowerCase().trim();
+          if (base && d.logo_sello && /^https?:\/\//i.test(d.logo_sello)) logosMap[base] = d.logo_sello;
+        });
+        (dbLogos || []).forEach(r => {
+          if (r.label_name && r.logo_url && /^https?:\/\//i.test(r.logo_url)) logosMap[r.label_name.toLowerCase().trim()] = r.logo_url;
+        });
+      } catch (e) {}
+      function obtenerLogoSello(nombre) {
+        const clean = (nombre || '').split(' - ').shift().toLowerCase().trim();
+        return logosMap[clean] || (DCG.buscarLogoSello ? DCG.buscarLogoSello(nombre) : '') || '';
+      }
+
+      const dDomain = 'dis' + 'cogs.com';
+      mount.innerHTML = `
+        <div id="dcg-gen-app">
+          <div class="dcg-gen-box">
+            <div class="dcg-gen-top">
+              <h2 class="dcg-gen-h2">${editId ? '1. Editar Ficha del Disco #' + editId : '1. Publicar Nuevo Disco en Decibelios'}</h2>
+              <div>
+                <button type="button" class="dcg-gen-btn dcg-btn-clear" id="dcg_btnClear" style="margin-right:8px;">Limpiar formulario</button>
+                <a href="${editId ? 'disco.html?id=' + editId : 'index.html'}" class="dcg-gen-btn dcg-btn-gray" style="text-decoration:none;">Volver al Catálogo</a>
+              </div>
+            </div>
+            <div class="dcg-bm-box">
+              <strong>Importar pegando el texto de Discogs:</strong><br>
+              1. En Discogs pulsa <strong>Ctrl+A</strong> y <strong>Ctrl+C</strong>, pégalo aquí y pulsa el botón verde:
+              <textarea id="dcg_paste_discogs" rows="3" style="margin:8px 0;" placeholder="Pega aquí todo el contenido copiado de la página de Discogs..."></textarea>
+              <button type="button" class="dcg-gen-btn" id="dcg_btnParsePaste" style="background:#2c8a3b;color:#fff;">Rellenar ficha automáticamente</button>
+            </div>
+            <div class="dcg-gen-grid">
+              <div class="dcg-gen-fg"><label>Artista *</label><input type="text" id="dcg_artist" placeholder="Nombre del artista"></div>
+              <div class="dcg-gen-fg"><label>Título del Álbum *</label><input type="text" id="dcg_album" placeholder="Título del disco"></div>
+              <div class="dcg-gen-fg dcg-gen-full">
+                <label>URL de la Portada * (Sube la imagen desde tu PC o pega la URL)</label>
+                <div class="dcg-cover-row">
+                  <input type="text" id="dcg_cover" placeholder="https://...">
+                  <input type="file" id="dcg_cover_file" accept="image/*" style="display:none;">
+                  <button type="button" class="dcg-gen-btn dcg-btn-blue" id="dcg_btnUploadCover">Subir Portada PC</button>
+                </div>
+              </div>
+              <div class="dcg-gen-fg"><label>Sello</label><input type="text" id="dcg_label"></div>
+              <div class="dcg-gen-fg">
+                <label>Logo del Sello (Se guarda automáticamente para este sello)</label>
+                <div class="dcg-cover-row">
+                  <input type="text" id="dcg_label_logo" placeholder="URL automática o sube imagen...">
+                  <input type="file" id="dcg_label_file" accept="image/*" style="display:none;">
+                  <button type="button" class="dcg-gen-btn dcg-btn-blue" id="dcg_btnUploadLabel">Subir imagen sello</button>
+                </div>
+              </div>
+              <div class="dcg-gen-fg"><label>N. de Catálogo</label><input type="text" id="dcg_catno"></div>
+              <div class="dcg-gen-fg"><label>Saga (opcional - se detecta sola)</label><input type="text" id="dcg_saga" placeholder="Ej: Max Mix, Máquina Total..."></div>
+              <div class="dcg-gen-fg"><label>Formato Físico (separados por coma)</label><input type="text" id="dcg_format" placeholder='Vinilo, 12", 45 RPM'></div>
+              <div class="dcg-gen-fg">
+                <label>Tipo de Ripeo (Icono columna Tipo)</label>
+                <select id="dcg_source_type">
+                  <option value="VINILO">Vinilo (Vinyl Rip)</option>
+                  <option value="CD">CD (CD Rip)</option>
+                  <option value="CASSETTE">Cassette (Tape Rip)</option>
+                  <option value="DIGITAL">Digital (WEB)</option>
+                </select>
+              </div>
+              <div class="dcg-gen-fg">
+                <label>Bitrate / Calidad MP3 (Columna Bitrate)</label>
+                <select id="dcg_quality">
+                  <option value="MP3 320 kbps">MP3 320 kbps</option>
+                  <option value="MP3 256 kbps">MP3 256 kbps</option>
+                  <option value="MP3 192 kbps">MP3 192 kbps</option>
+                  <option value="MP3 VBR">MP3 VBR</option>
+                  <option value="FLAC Lossless">FLAC Lossless</option>
+                  <option value="WAV">WAV</option>
+                  <option value="Hi-Res 24 Bit">Hi-Res 24 Bit</option>
+                </select>
+              </div>
+              <div class="dcg-gen-fg"><label>País</label><input type="text" id="dcg_country"></div>
+              <div class="dcg-gen-fg"><label>Fecha de publicación</label><input type="text" id="dcg_released"></div>
+              <div class="dcg-gen-fg"><label>Géneros (separados por coma)</label><input type="text" id="dcg_genres"></div>
+              <div class="dcg-gen-fg dcg-gen-full"><label>Estilos (separados por coma)</label><input type="text" id="dcg_styles"></div>
+            </div>
+            <h3 class="dcg-gen-h3">Lista de canciones (Tracklist)</h3>
+            <div class="dcg-gen-bulk">
+              <label>Pegar tracklist manual de golpe:</label>
+              <textarea id="dcg_bulk" rows="3" placeholder="A1 Artista - Nombre Canción 4:34"></textarea>
+              <div style="margin-top:6px;">
+                <button type="button" class="dcg-gen-btn dcg-btn-blue" id="dcg_btnRep">Reemplazar pistas</button>
+                <button type="button" class="dcg-gen-btn dcg-btn-gray" id="dcg_btnApp">+ Añadir al final</button>
+              </div>
+            </div>
+            <div id="dcg_tlist"></div>
+            <button type="button" class="dcg-gen-btn dcg-btn-gray" id="dcg_btnAdd">+ Pista manual</button>
+            <h3 class="dcg-gen-h3">Créditos (uno por línea: Rol - Nombre)</h3>
+            <div class="dcg-gen-fg"><textarea id="dcg_credits" rows="2" placeholder="Producer - Nombre"></textarea></div>
+            <h3 class="dcg-gen-h3">Notas de la edición</h3>
+            <div class="dcg-gen-fg"><textarea id="dcg_notes" rows="2" placeholder="Notas sobre la edición..."></textarea></div>
+            <h3 class="dcg-gen-h3">Multimedia y Enlaces</h3>
+            <div class="dcg-gen-grid">
+              <div class="dcg-gen-fg dcg-gen-full"><label>URL de GitHub (carpeta) o Archive.org (Muestras MP3 - activa reproductor automático)</label><input type="text" id="dcg_archive" placeholder="https://..."></div>
+              <div class="dcg-gen-fg"><label>Vídeo YouTube o Spotify</label><input type="text" id="dcg_media" placeholder="https://..."></div>
+              <div class="dcg-gen-fg"><label>Enlace de Descarga *</label><input type="text" id="dcg_dl_url" placeholder="https://..."></div>
+              <div class="dcg-gen-fg"><label>Código Discogs</label><input type="text" id="dcg_did" placeholder="[r123456]"></div>
+              <div class="dcg-gen-fg"><label>Enlace a Discogs</label><input type="text" id="dcg_durl" placeholder="https://..."></div>
+            </div>
+          </div>
+          <div class="dcg-gen-box">
+            <h2 class="dcg-gen-h2" style="border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:12px;">2. Vista previa y Publicación en el Catálogo</h2>
+            <div id="dcg_prev"></div>
+            <div id="dcg_tags_view" class="dcg-tags-display" style="margin-top:12px;"></div>
+            <button type="button" class="dcg-gen-btn dcg-btn-publish" id="dcg_btnPublish">${editId ? 'GUARDAR CAMBIOS EN LA FICHA' : 'PUBLICAR DISCO DIRECTAMENTE EN EL CATÁLOGO'}</button>
+            <div id="dcg_status" style="margin-top:10px;text-align:center;font-weight:bold;font-size:14px;"></div>
+          </div>
+        </div>
+      `;
+      var OB = String.fromCharCode(91), CB = String.fromCharCode(93), SL = String.fromCharCode(47);
+      function getEl(id) { return document.getElementById(id); }
+      var tracks = [{ pos: "A1", title: "", credit: "", dur: "" }];
+
+      var coverFile = getEl("dcg_cover_file");
+      getEl("dcg_btnUploadCover").onclick = function() { coverFile.click(); };
+      coverFile.onchange = async function() {
+        var f = Array.from(coverFile.files || []).shift(); if (!f) return;
+        var st = getEl("dcg_status"); st.style.color = "#0056b3"; st.textContent = "Subiendo portada...";
+        try {
+          var url = await DCG.uploadOptimizedImage(f, "covers", 800);
+          getEl("dcg_cover").value = url;
+          st.style.color = "#1b8a3c"; st.textContent = "Portada subida correctamente.";
+          generarFicha();
+        } catch (err) { st.style.color = "#d92323"; st.textContent = err.message; }
+      };
+
+      var labelFile = getEl("dcg_label_file");
+      getEl("dcg_btnUploadLabel").onclick = function() { labelFile.click(); };
+      labelFile.onchange = async function() {
+        var f = Array.from(labelFile.files || []).shift(); if (!f) return;
+        var st = getEl("dcg_status"); st.style.color = "#0056b3"; st.textContent = "Subiendo logo del sello...";
+        try {
+          var url = await DCG.uploadOptimizedImage(f, "labels", 320);
+          getEl("dcg_label_logo").value = url;
+          st.style.color = "#1b8a3c"; st.textContent = "Logo del sello subido. Se guardará para siempre al publicar.";
+          generarFicha();
+        } catch (err) { st.style.color = "#d92323"; st.textContent = err.message; }
+      };
+
+      getEl("dcg_label").addEventListener("input", function() {
+        var found = obtenerLogoSello(this.value);
+        if (found) { getEl("dcg_label_logo").value = found; generarFicha(); }
+      });
+
+      getEl("dcg_btnParsePaste").onclick = function() {
+        var raw = getEl("dcg_paste_discogs").value;
+        if (!raw || !raw.trim()) return;
+        var lines = raw.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+
+        for (var i = 0; i < Math.min(lines.length, 40); i++) {
+          var l = lines.slice(i, i + 1).shift();
+          if (l.indexOf(" \u2013 ") > 0 || l.indexOf(" \u2014 ") > 0) {
+            var sep = l.indexOf(" \u2013 ") > 0 ? " \u2013 " : " \u2014 ";
+            var parts = l.split(sep);
+            var p0 = parts.slice(0, 1).shift() || "";
+            var pRest = parts.slice(1).join(sep);
+            if (parts.length >= 2 && p0.length < 80 && pRest.length < 100) {
+              getEl("dcg_artist").value = limpiarGuionesExtremos(p0);
+              var alb = limpiarGuionesExtremos(pRest);
+              getEl("dcg_album").value = alb;
+              var sAuto = detectarSagaAutomatica(alb);
+              if (sAuto) getEl("dcg_saga").value = sAuto;
+              break;
+            }
+          }
+        }
+
+        var labelVal = "", catVal = "";
+        for (var j = 0; j < lines.length; j++) {
+          var line = lines.slice(j, j + 1).shift();
+          var nextLine = lines.slice(j + 1, j + 2).shift() || "";
+          if (/^(Label|Sello):?$/i.test(line) && nextLine) {
+            var lParts = nextLine.replace(/\u2013|\u2014/g, "-").split(" - ");
+            labelVal = lParts.shift().trim(); catVal = lParts.join(" - ").trim();
+          } else if (/^(Label|Sello):/i.test(line)) {
+            var lp2 = line.split(":").slice(1).join(":").replace(/\u2013|\u2014/g, "-").split(" - ");
+            labelVal = lp2.shift().trim(); catVal = lp2.join(" - ").trim();
+          }
+          if (/^(Format|Formato):?$/i.test(line) && nextLine) getEl("dcg_format").value = nextLine;
+          else if (/^(Format|Formato):/i.test(line)) getEl("dcg_format").value = line.split(":").slice(1).join(":").trim();
+          if (/^(Country|Pa\u00eds):?$/i.test(line) && nextLine) getEl("dcg_country").value = nextLine;
+          else if (/^(Country|Pa\u00eds):/i.test(line)) getEl("dcg_country").value = line.split(":").slice(1).join(":").trim();
+          if (/^(Released|Publicado):?$/i.test(line) && nextLine) getEl("dcg_released").value = nextLine;
+          else if (/^(Released|Publicado):/i.test(line)) getEl("dcg_released").value = line.split(":").slice(1).join(":").trim();
+          if (/^(Genre|G\u00e9nero):?$/i.test(line) && nextLine) getEl("dcg_genres").value = nextLine;
+          else if (/^(Genre|G\u00e9nero):/i.test(line)) getEl("dcg_genres").value = line.split(":").slice(1).join(":").trim();
+          if (/^(Style|Estilo):?$/i.test(line) && nextLine) getEl("dcg_styles").value = nextLine;
+          else if (/^(Style|Estilo):/i.test(line)) getEl("dcg_styles").value = line.split(":").slice(1).join(":").trim();
+          var refM = line.match(new RegExp("\\" + OB + "(r\\d+|m\\d+)\\" + CB, "i"));
+          if (refM) {
+            var codeRef = refM.slice(1).shift();
+            getEl("dcg_did").value = OB + codeRef + CB;
+            var tipoUrl = codeRef.charAt(0).toLowerCase() === "m" ? "master" : "release";
+            getEl("dcg_durl").value = "https:" + SL + SL + "www." + dDomain + SL + tipoUrl + SL + codeRef.substring(1);
+          }
+        }
+        if (labelVal) {
+          getEl("dcg_label").value = labelVal;
+          var autoLogo = obtenerLogoSello(labelVal);
+          if (autoLogo) getEl("dcg_label_logo").value = autoLogo;
+        }
+        if (catVal) getEl("dcg_catno").value = catVal;
+        var fmtLow = (getEl("dcg_format").value || "").toLowerCase();
+        if (fmtLow.indexOf("cassette") !== -1) getEl("dcg_source_type").value = "CASSETTE";
+        else if (fmtLow.indexOf("cd") !== -1) getEl("dcg_source_type").value = "CD";
+        else if (fmtLow.indexOf("file") !== -1 || fmtLow.indexOf("digital") !== -1) getEl("dcg_source_type").value = "DIGITAL";
+        else getEl("dcg_source_type").value = "VINILO";
+        var reDurStrict = /^\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/;
+        var reDurEnd = /^(.*?)[\s\t]+\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/;
+        function normalizarTituloPista(txt) {
+          return (txt || "").replace(/\t+/g, " ").replace(/\s*([\u2013\u2014\-])\s*/g, " \u2013 ").replace(/\s{2,}/g, " ").replace(/^[\s\-\u2013\u2014\u25b6\u25ba]+|[\s\-\u2013\u2014]+$/g, "").trim();
+        }
+        function extraerDuracion(txt) {
+          var m = (txt || "").replace(/\u00a0/g, " ").trim().match(reDurStrict);
+          return m ? m.slice(1).shift() : "";
+        }
+        function separarTituloYDuracion(txt) {
+          var limpio = (txt || "").replace(/\u00a0/g, " ").trim();
+          var mEnd = limpio.match(reDurEnd);
+          if (mEnd && mEnd.slice(1, 2).shift().trim()) return { title: normalizarTituloPista(mEnd.slice(1, 2).shift()), dur: mEnd.slice(2, 3).shift() };
+          return { title: normalizarTituloPista(limpio), dur: "" };
+        }
+        function esLineaEditorialONota(txt) {
+          return /^\d{1,2}\s*:/i.test(txt) || /\b(Publ\.?|Musikverlag|Copyright Control|Edition\s*["\u201c]|Published By)\b/i.test(txt);
+        }
+        function esLineaCabeceraNoPista(txt) {
+          return /^x\s*(CD|Vinyl|LP|Cassette|File|DVD)\b/i.test(txt) ||
+                 /^(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec)\s+\d{4}$/i.test(txt) ||
+                 /^T[\u00edi]tulo\s*\(\s*Formato\s*\)/i.test(txt) ||
+                 /^Title\s*\(\s*Format\s*\)/i.test(txt) ||
+                 /\((?:LP|CD|Cassette|Vinyl|7"|10"|12"|File)[^)]*(?:Album|Single|EP|Compilation|Limited|Reissue|Promo|Maxi|Test Pressing)/i.test(txt);
+        }
+
+        var parsedTracks = [], trackLines = [], idxInicio = 0;
+        var reHeaderTrack = new RegExp("^(Tracklist|Lista de T" + OB + "\\u00edi" + CB + "tulos|Lista de canciones|Pistas):?$", "i");
+        for (var st = 0; st < lines.length; st++) {
+          if (reHeaderTrack.test(lines.slice(st, st + 1).shift())) { idxInicio = st + 1; break; }
+        }
+        var reStopSection = /^(Companies|Compa\u00f1\u00edas|Credits|Cr\u00e9ditos|Notes|Notas|Barcode|C\u00f3digo de Barras|Other Versions|Otras versiones|Recommendations|Recomendaciones|Reviews|Rese\u00f1as|Comments|Comentarios|Lists|Listas|Videos|V\u00eddeos|Release|Publicaci\u00f3n|Statistics|Estad\u00edsticas|Contributors|Colaboradores|Lo tienen|Lo quieren|Have|Want)(?:\s*[,:]|\s+etc\.|\s*\(|$)/i;
+
+        for (var k = idxInicio; k < lines.length; k++) {
+          var tk = lines.slice(k, k + 1).shift();
+          if (reStopSection.test(tk)) { if (trackLines.length > 0) break; continue; }
+          if (/^(Hide Credits|Show Credits|Ocultar cr[\u00e9e]ditos|Mostrar cr[\u00e9e]ditos|Mostrar|Filtro|Show|Filter|\u25b6|\u25ba|-|\u2013|\u2014|\*)$/i.test(tk)) continue;
+          trackLines.push(tk);
+        }
+
+      var rePos = new RegExp("^(" + OB + "A-D" + CB + "{1,2}|" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:[.\\-]\\d{1,2})?|CD\\d+[.\\-]\\d+)$", "i");
+        var idx = 0;
+        while (idx < trackLines.length) {
+          var cur = trackLines.slice(idx, idx + 1).shift();
+          var durSuelta = extraerDuracion(cur);
+          if (durSuelta) {
+            if (parsedTracks.length > 0 && !parsedTracks.slice(-1).shift().dur) parsedTracks.slice(-1).shift().dur = durSuelta;
+            idx++; continue;
+          }
+          if (cur.indexOf("\t") !== -1) {
+            var cols = cur.split("\t").map(function(c) { return c.trim(); }).filter(function(c) { return c && c !== "-" && c !== "\u2013" && c !== "\u25b6" && c !== "\u25ba"; });
+            if (cols.length >= 2) {
+              var p = rePos.test(cols.slice(0, 1).shift()) ? cols.shift() : "";
+              var durCol = cols.length > 1 ? extraerDuracion(cols.slice(-1).shift()) : "";
+              if (durCol) cols.pop();
+              var sepCol = separarTituloYDuracion(cols.join(" "));
+              var durFinal = durCol || sepCol.dur;
+              if (sepCol.title && !esLineaEditorialONota(sepCol.title) && !esLineaCabeceraNoPista(sepCol.title) && !window.esLineaCreditoOExtra(sepCol.title)) {
+                parsedTracks.push({ pos: p, title: sepCol.title, credit: "", dur: durFinal });
+              }
+            }
+            idx++;
+          } else if (rePos.test(cur) && trackLines.slice(idx + 1, idx + 2).shift() && !rePos.test(trackLines.slice(idx + 1, idx + 2).shift())) {
+            var posVal = cur, next1 = trackLines.slice(idx + 1, idx + 2).shift();
+            if (esLineaEditorialONota(next1)) break;
+            if (esLineaCabeceraNoPista(next1)) { idx += 2; continue; }
+            var subLines = [], scan = idx + 1;
+            while (scan < trackLines.length && !rePos.test(trackLines.slice(scan, scan + 1).shift()) && subLines.length < 8) {
+              var scLine = trackLines.slice(scan, scan + 1).shift();
+              if (esLineaEditorialONota(scLine)) break;
+              subLines.push(scLine); scan++;
+            }
+            var durFound = "", titleParts = [];
+            for (var s = 0; s < subLines.length; s++) {
+              var sl = subLines.slice(s, s + 1).shift(), dOnly = extraerDuracion(sl);
+              if (dOnly && !durFound) durFound = dOnly;
+              else if (!window.esLineaCreditoOExtra(sl)) {
+                var sepSl = separarTituloYDuracion(sl);
+                if (sepSl.dur && !durFound) durFound = sepSl.dur;
+                if (sepSl.title) titleParts.push(sepSl.title);
+              }
+            }
+            var fullTitle = normalizarTituloPista(titleParts.join(" "));
+            if (fullTitle) parsedTracks.push({ pos: posVal, title: fullTitle, credit: "", dur: durFound });
+            idx = scan;
+          } else {
+        var mInline = cur.match(new RegExp("^(" + OB + "A-Z" + CB + "{1,2}\\d{1,2}|\\d{1,2}(?:[.\\-]\\d{1,2})?|CD\\d+[.\\-]\\d+)" + OB + "\\s.)\\-\\u2013\\u2014" + CB + "+(.+)$", "i"));
+            if (mInline && mInline.slice(2, 3).shift() && mInline.slice(2, 3).shift().length > 1) {
+              var sepIn = separarTituloYDuracion(mInline.slice(2, 3).shift());
+              if (esLineaEditorialONota(sepIn.title)) break;
+              if (!esLineaCabeceraNoPista(sepIn.title) && !window.esLineaCreditoOExtra(sepIn.title)) {
+                parsedTracks.push({ pos: mInline.slice(1, 2).shift(), title: sepIn.title, credit: "", dur: sepIn.dur });
+              }
+            }
+            idx++;
+          }
+        }
+        if (parsedTracks.length > 0) tracks = parsedTracks;
+        getEl("dcg_paste_discogs").value = "";
+        dibujarPistas();
+        generarFicha();
+      };
+      var ids = ["dcg_artist","dcg_album","dcg_cover","dcg_label","dcg_label_logo","dcg_catno","dcg_saga","dcg_format","dcg_source_type","dcg_quality","dcg_country","dcg_released","dcg_genres","dcg_styles","dcg_credits","dcg_notes","dcg_archive","dcg_media","dcg_dl_url","dcg_did","dcg_durl"];
+      for (var i = 0; i < ids.length; i++) { getEl(ids.slice(i, i + 1).shift()).oninput = generarFicha; }
+
+      function limpiarGuionesExtremos(str) { return (str || "").replace(/^[\s-\u2013\u2014]+|[\s-\u2013\u2014]+$/g, "").trim(); }
+
+      function detectarSagaAutomatica(albumTxt) {
+        if (!albumTxt) return "";
+        var sagasConocidas = ["Max Mix", "Bolero Mix", "Bombazo Mix", "Lo + Duro", "M\u00e1quina Total", "Maquina Total", "Ibiza Mix", "Caribe Mix", "Blanco Y Negro Mix", "Maxi Pop", "Techno Trax", "Techno House", "Rave Master", "Mega Mix", "Total Mix", "Top 90", "Top 91", "Top 92", "Top 93", "Top 94", "Top 95"];
+        var low = albumTxt.toLowerCase();
+        for (var s = 0; s < sagasConocidas.length; s++) {
+          var sg = sagasConocidas.slice(s, s + 1).shift();
+          if (low.indexOf(sg.toLowerCase()) !== -1) return sg;
+        }
+        return "";
+      }
+
+      function limpiarTodo() {
+        for (var i = 0; i < ids.length; i++) {
+          var idCurr = ids.slice(i, i + 1).shift();
+          if (idCurr !== "dcg_quality" && idCurr !== "dcg_source_type") getEl(idCurr).value = "";
+        }
+        getEl("dcg_bulk").value = "";
+        tracks = [{ pos: "A1", title: "", credit: "", dur: "" }];
+      }
+
+      getEl("dcg_btnClear").onclick = function() { limpiarTodo(); dibujarPistas(); generarFicha(); getEl("dcg_artist").focus(); };
+      getEl("dcg_btnRep").onclick = function() { importarPistas(true); };
+      getEl("dcg_btnApp").onclick = function() { importarPistas(false); };
+      getEl("dcg_btnAdd").onclick = function() { tracks.push({ pos: "", title: "", credit: "", dur: "" }); dibujarPistas(); generarFicha(); };
+
+      function importarPistas(reemplazar) {
+        var raw = getEl("dcg_bulk").value;
+        if (!raw || !raw.trim()) return;
+        var lineas = raw.split(/\r?\n/), nuevas = [];
+        for (var i = 0; i < lineas.length; i++) {
+          var l = lineas.slice(i, i + 1).shift().trim();
+          if (!l) continue;
+          var pos = "", dur = "";
+          var mDur = l.match(/(?:\s+|\t+)(\d{1,2}:\d{2}(?::\d{2})?)$/);
+          if (mDur && mDur.slice(1).shift()) { dur = mDur.slice(1).shift(); l = l.substring(0, mDur.index).trim(); }
+        var mPos = l.match(new RegExp("^(" + OB + "A-Za-z0-9.\\-" + CB + "+)(?:" + OB + "\\s.):\\-\\u2013\\u2014" + CB + "+|\\s+)(.+)$"));
+          if (mPos) { l = mPos.pop().trim(); pos = mPos.pop(); }
+          l = l.replace(/\t+/g, " ").replace(/\s*([\u2013\u2014\-])\s*/g, " \u2013 ").replace(/\s{2,}/g, " ").replace(/[\s-\u2013\u2014]+$/, "").trim();
+          if (l) nuevas.push({ pos: pos, title: l, credit: "", dur: dur });
+        }
+        if (nuevas.length > 0) {
+          tracks = reemplazar ? nuevas : tracks.concat(nuevas);
+          getEl("dcg_bulk").value = "";
+          dibujarPistas(); generarFicha();
+        }
+      }
+
+      function dibujarPistas() {
+        var cont = getEl("dcg_tlist"); cont.innerHTML = "";
+        for (var i = 0; i < tracks.length; i++) {
+          (function(idx) {
+            var t = tracks.slice(idx, idx + 1).shift(), row = document.createElement("div"); row.className = "dcg-gen-trow";
+            var i1 = document.createElement("input"); i1.value = t.pos; i1.placeholder = "Pos"; i1.oninput = function() { tracks.slice(idx, idx + 1).shift().pos = this.value; generarFicha(); };
+            var i2 = document.createElement("input"); i2.value = t.title; i2.placeholder = "T\u00edtulo (o Artista - T\u00edtulo)"; i2.oninput = function() { tracks.slice(idx, idx + 1).shift().title = this.value; generarFicha(); };
+            var i3 = document.createElement("input"); i3.value = t.credit; i3.placeholder = "Cr\u00e9dito"; i3.oninput = function() { tracks.slice(idx, idx + 1).shift().credit = this.value; generarFicha(); };
+            var i4 = document.createElement("input"); i4.value = t.dur; i4.placeholder = "Dur"; i4.oninput = function() { tracks.slice(idx, idx + 1).shift().dur = this.value; generarFicha(); };
+            var b = document.createElement("button"); b.type = "button"; b.className = "dcg-gen-btn dcg-btn-red"; b.textContent = "X"; b.onclick = function() { tracks.splice(idx, 1); dibujarPistas(); generarFicha(); };
+            row.appendChild(i1); row.appendChild(i2); row.appendChild(i3); row.appendChild(i4); row.appendChild(b); cont.appendChild(row);
+          })(i);
+        }
+      }
+
+      function normalizarUrlAudio(rawUrl) {
+        if (!rawUrl) return "";
+        var u = rawUrl.trim(), domRaw = "raw." + "githubusercontent.com";
+        var ghMatch = u.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/tree\/([^\/]+)\/(.+)$/i);
+        if (ghMatch) return "https:" + SL + SL + domRaw + SL + ghMatch.slice(1, 2).shift() + SL + ghMatch.slice(2, 3).shift() + SL + ghMatch.slice(3, 4).shift() + SL + ghMatch.slice(4, 5).shift().replace(/\/+$/, "") + SL;
+        return u;
+      }
+
+      function generarFicha() {
+        var artist = limpiarGuionesExtremos(getEl("dcg_artist").value), album = limpiarGuionesExtremos(getEl("dcg_album").value), cover = getEl("dcg_cover").value.trim();
+        var label = getEl("dcg_label").value.trim(), labelLogo = getEl("dcg_label_logo").value.trim(), saga = getEl("dcg_saga").value.trim() || detectarSagaAutomatica(album);
+        var released = getEl("dcg_released").value.trim(), genres = getEl("dcg_genres").value.trim(), styles = getEl("dcg_styles").value.trim();
+        var prev = getEl("dcg_prev");
+        prev.innerHTML = '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;background:#f9f9f9;padding:12px;border:1px solid #ddd;border-radius:5px;">' +
+          '<div style="display:flex;gap:14px;align-items:center;">' +
+            (cover ? '<img src="' + DCG.esc(cover) + '" style="width:80px;height:80px;object-fit:cover;border:1px solid #ccc;">' : '') +
+            '<div><strong style="font-size:16px;">' + DCG.esc(artist || 'Artista') + ' - ' + DCG.esc(album || '\u00c1lbum') + '</strong><br>' +
+            '<span style="font-size:12px;color:#555;">' + DCG.esc([label, released, genres, styles].filter(Boolean).join(' \u2022 ')) + '</span></div>' +
+          '</div>' +
+          (labelLogo && /^https?:\/\//i.test(labelLogo) ? '<img src="' + DCG.esc(labelLogo) + '" alt="Logo Sello" onerror="this.style.display=\'none\'" style="max-width:85px;max-height:46px;object-fit:contain;border:1px solid #e2e8f0;background:#fff;padding:4px;border-radius:4px;">' : '') +
+        '</div>';
+        var tags = [artist, label, saga, released, genres, styles].filter(Boolean).join(", ");
+        getEl("dcg_tags_view").innerHTML = "<strong>Etiquetas clicables que se generar\u00e1n autom\u00e1ticamente:</strong> " + (DCG.esc(tags) || "Rellena los datos arriba...");
+      }
+      if (editId) {
+        const { data: d } = await sb.from('discos').select('*').eq('id', editId).maybeSingle();
+        if (d) {
+          getEl("dcg_artist").value = d.artista || "";
+          getEl("dcg_album").value = d.titulo || "";
+          getEl("dcg_cover").value = d.portada || "";
+          var sParts = (d.sello || "").split(" - ");
+          getEl("dcg_label").value = sParts.slice(0, 1).shift() || "";
+          getEl("dcg_catno").value = sParts.slice(1).join(" - ") || "";
+          getEl("dcg_label_logo").value = d.logo_sello || "";
+          getEl("dcg_saga").value = d.saga || "";
+          getEl("dcg_format").value = d.formato_fisico || "";
+          getEl("dcg_source_type").value = d.tipo_ripeo || "VINILO";
+          getEl("dcg_quality").value = d.bitrate || "MP3 320 kbps";
+          getEl("dcg_country").value = d.pais || "";
+          getEl("dcg_released").value = d.fecha_completa || d.anio || "";
+          getEl("dcg_genres").value = d.generos || "";
+          getEl("dcg_styles").value = d.estilos || "";
+          getEl("dcg_credits").value = d.credits || "";
+          getEl("dcg_notes").value = d.notes || "";
+          getEl("dcg_archive").value = d.archive_url || "";
+          getEl("dcg_media").value = d.link_youtube || "";
+          getEl("dcg_dl_url").value = d.link_descarga || "";
+          getEl("dcg_did").value = d.ref_discogs || "";
+          getEl("dcg_durl").value = d.link_discogs || "";
+          if (d.tracklist) {
+            tracks = d.tracklist.split("\n").filter(Boolean).map(function(l) {
+              var p = l.split("|").map(function(x) { return x.trim(); });
+              return { pos: p.slice(0, 1).shift() || "", title: p.slice(1, 2).shift() || "", credit: "", dur: p.slice(2, 3).shift() || "" };
+            });
+          }
+        }
+      }
+
+      getEl("dcg_btnPublish").onclick = async function() {
+        var btn = this, status = getEl("dcg_status");
+        var artist = limpiarGuionesExtremos(getEl("dcg_artist").value);
+        var album = limpiarGuionesExtremos(getEl("dcg_album").value);
+        var cover = getEl("dcg_cover").value.trim(), dlUrl = getEl("dcg_dl_url").value.trim();
+        if (!artist || !album || !cover || !dlUrl) {
+          status.style.color = "#d92323"; status.textContent = "Por favor, rellena al menos Artista, T\u00edtulo, Portada y Enlace de Descarga."; return;
+        }
+        btn.disabled = true; status.style.color = "#0056b3"; status.textContent = "Guardando disco en el cat\u00e1logo...";
+
+        var label = getEl("dcg_label").value.trim(), catno = getEl("dcg_catno").value.trim();
+        var labelLogo = getEl("dcg_label_logo").value.trim() || obtenerLogoSello(label);
+        if (label && labelLogo) {
+          await sb.from('label_logos').upsert({ label_name: label, logo_url: labelLogo }, { onConflict: 'label_name' });
+        }
+
+        var released = getEl("dcg_released").value.trim();
+        var mYear = released.match(/\b(19\d{2}|20\d{2})\b/);
+        var yearOnly = mYear ? mYear.shift() : released;
+        var tracklistLines = tracks.filter(function(t) { return t.title; }).map(function(t) {
+          return t.pos + " | " + t.title + (t.credit ? " (" + t.credit + ")" : "") + " | " + t.dur;
+        }).join("\n");
+
+        var payload = {
+          artista: artist,
+          titulo: album,
+          portada: cover,
+          sello: label + (catno ? " - " + catno : ""),
+          logo_sello: labelLogo,
+          formato_fisico: getEl("dcg_format").value.trim(),
+          tipo_ripeo: getEl("dcg_source_type").value,
+          bitrate: getEl("dcg_quality").value,
+          pais: getEl("dcg_country").value.trim(),
+          anio: yearOnly,
+          fecha_completa: released,
+          generos: getEl("dcg_genres").value.trim(),
+          estilos: getEl("dcg_styles").value.trim(),
+          saga: getEl("dcg_saga").value.trim() || detectarSagaAutomatica(album),
+          ref_discogs: getEl("dcg_did").value.trim(),
+          tracklist: tracklistLines,
+          credits: getEl("dcg_credits").value.trim(),
+          notes: getEl("dcg_notes").value.trim(),
+          archive_url: normalizarUrlAudio(getEl("dcg_archive").value),
+          link_descarga: dlUrl,
+          link_youtube: getEl("dcg_media").value.trim(),
+          link_discogs: getEl("dcg_durl").value.trim()
+        };
+
+        try {
+          if (editId) {
+            const { error } = await sb.from('discos').update(payload).eq('id', editId);
+            if (error) throw error;
+            window.location.href = 'disco.html?id=' + editId;
+          } else {
+            payload.user_id = user.id;
+            const { data: created, error } = await sb.from('discos').insert(payload).select().single();
+            if (error) throw error;
+            window.location.href = 'disco.html?id=' + created.id;
+          }
+        } catch (err) {
+          btn.disabled = false; status.style.color = "#d92323"; status.textContent = "Error: " + err.message;
+        }
+      };
+
+      dibujarPistas();
+      generarFicha();
+    })();
+
+    window.esLineaCreditoOExtra = function(txt) {
+      var c = String.fromCharCode(58), ob = String.fromCharCode(91), cb = String.fromCharCode(93);
+      var t = (txt || "").trim();
+      if (!t) return true;
+      if (/^\d{2,3}(?:\.\d+)?\s*BPMs?\.?$/i.test(t)) return true;
+      if (new RegExp("^(Side|Cara|Track)\\s+" + ob + "A-Z0-9" + cb + "+$", "i").test(t)) return true;
+      if (new RegExp("^(Producer|Written-By|Remix|Featuring|Vocals|Mixed By|Arranged By|Mastered By|Engineer|Lyrics By|Music By|Composed By|Design|Photography|Productor|Escrito por|Mezclado por|Arreglos|Voz|Letra|M\\u00fasica)\\s*(?:-|\\u2013|\\u2014|" + c + "|\\" + ob + ")", "i").test(t)) return true;
+      if (new RegExp("^(Credits|Cr\\u00e9ditos|Hide Credits|Show Credits|Ocultar cr\\u00e9ditos|Mostrar cr\\u00e9ditos)$", "i").test(t)) return true;
+      if (new RegExp("(&\\s*(?:CD)?(?:\\d+-)?" + ob + "A-D" + cb + "?\\d+\\s+(?:are|is|recorded|taken|bonus|listed)\\b|listed as|on the label|printed on|issued in|recorded at|mastered at|licensed from|manufactured by|distributed by|pressed by|matrix\\s*\\/\\s*runout|rights society|lacquer cut|bonus tracks?\\s+from|made in\\s+)", "i").test(t)) return true;
+      return false;
+    };
+  </script>
+</body>
+</html>
