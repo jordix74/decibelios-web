@@ -500,27 +500,12 @@
 
       getEl("dcg_btnPublish").onclick = async function() {
         var btn = this, status = getEl("dcg_status");
-        const pActual = DCG.getProfile();
-        const canPublish = pActual && ['admin', 'mod', 'colaborador'].includes(pActual.role);
-        if (!canPublish) {
-          status.style.color = "#d92323";
-          status.textContent = "No tienes permiso para publicar ninguna ficha.";
-          alert("No tienes permiso para publicar ninguna ficha.");
-          return;
-        }
-
-          status.style.color = "#d92323";
-          status.textContent = "No tienes permiso para publicar ninguna ficha.";
-          alert("No tienes permiso para publicar ninguna ficha.");
-          return;
-        }
         var artist = limpiarGuionesExtremos(getEl("dcg_artist").value);
         var album = limpiarGuionesExtremos(getEl("dcg_album").value);
         var cover = getEl("dcg_cover").value.trim(), dlUrl = getEl("dcg_dl_url").value.trim();
         if (!artist || !album || !cover || !dlUrl) {
           status.style.color = "#d92323"; status.textContent = "Por favor, rellena al menos Artista, T\u00edtulo, Portada y Enlace de Descarga."; return;
         }
-
         btn.disabled = true; status.style.color = "#0056b3"; status.textContent = "Guardando disco en el cat\u00e1logo...";
 
         var label = getEl("dcg_label").value.trim(), catno = getEl("dcg_catno").value.trim();
