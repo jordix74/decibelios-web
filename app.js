@@ -410,12 +410,29 @@ window.DCG = (function() {
       iniciarSintoniaRadio();
     }
 
-    if (!document.getElementById('dcg-footer-box')) {
+        if (!document.getElementById('dcg-footer-box')) {
       const ft = document.createElement('footer');
       ft.id = 'dcg-footer-box';
       ft.className = 'dcg-footer';
       ft.innerHTML = `<strong>DECIBELIOS</strong> &copy; ${new Date().getFullYear()} — Comunidad de preservación sonora y coleccionismo musical.`;
       document.body.appendChild(ft);
+    }
+
+    if (!document.getElementById('dcg-scroll-top')) {
+      const btnTop = document.createElement('button');
+      btnTop.id = 'dcg-scroll-top';
+      btnTop.type = 'button';
+      btnTop.title = 'Subir arriba';
+      btnTop.innerHTML = '▲';
+      btnTop.style.cssText = 'position:fixed;bottom:22px;right:22px;width:40px;height:40px;border-radius:6px;background:#18181b;color:#ffffff;border:2px solid #dc2626;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);z-index:9998;display:none;align-items:center;justify-content:center;transition:transform 0.15s,background 0.15s;';
+      btnTop.onmouseover = () => { btnTop.style.background = '#dc2626'; btnTop.style.transform = 'translateY(-2px)'; };
+      btnTop.onmouseout = () => { btnTop.style.background = '#18181b'; btnTop.style.transform = 'translateY(0)'; };
+      btnTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.body.appendChild(btnTop);
+
+      window.addEventListener('scroll', () => {
+        btnTop.style.display = window.scrollY > 300 ? 'flex' : 'none';
+      }, { passive: true });
     }
   }
 
@@ -427,6 +444,7 @@ window.DCG = (function() {
       top.className = 'dcg-topbar';
       document.body.prepend(top);
     }
+
 
     if (currentUser) {
       sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
