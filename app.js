@@ -30,6 +30,8 @@ window.DCG = (function() {
       const items = [];
       const seenKeys = JSON.parse(localStorage.getItem('dcg_seen_notifs_' + currentUser.id) || '[]');
       const seenSet = new Set(seenKeys);
+      const delKeys = JSON.parse(localStorage.getItem('dcg_del_notifs_' + currentUser.id) || '[]');
+      const delSet = new Set(delKeys);
 
       if (discoIds.length) {
         const [{ data: newComms }, { data: newLikes }] = await Promise.all([
@@ -103,8 +105,10 @@ window.DCG = (function() {
         });
       }
 
-      items.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
-      notificationsList = items.slice(0, 20);
+      const visibleItems = items.filter(i => !delSet.has(i.key));
+      visibleItems.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
+      notificationsList = visibleItems.slice(0, 20);
+
       unreadNotifsCount = notificationsList.filter(i => i.unread).length;
     } catch (e) {}
   }
@@ -133,22 +137,25 @@ window.DCG = (function() {
     box.id = 'dcg-notif-dropdown';
     box.style.cssText = 'position:fixed;top:44px;right:16px;width:345px;max-width:92vw;background:#ffffff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.22);z-index:99999;overflow:hidden;color:#18181b;font-size:12px;';
 
-    const rowsHtml = notificationsList.length
+        const rowsHtml = notificationsList.length
       ? notificationsList.map(n => {
           const avHtml = n.avatarUrl
             ? `<img src="${esc(n.avatarUrl)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;">`
             : `<div style="width:32px;height:32px;border-radius:50%;background:#18181b;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;">${esc((n.username || 'U').charAt(0).toUpperCase())}</div>`;
           return `
-            <a href="disco.html?id=${n.discoId}" style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#18181b;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
-              <div style="position:relative;flex-shrink:0;">
-                ${avHtml}
-                <span style="position:absolute;bottom:-2px;right:-3px;background:#fff;border-radius:50%;font-size:11px;line-height:1;padding:1px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${n.icon}</span>
-              </div>
-              <div style="flex:1;min-width:0;line-height:1.35;">
-                <div>${n.text}</div>
-                <div style="font-size:10.5px;color:#71717a;margin-top:2px;">${n.date}</div>
-              </div>
-            </a>
+            <div data-notif-key="${esc(n.key)}" style="display:flex;align-items:center;border-bottom:1px solid #f1f5f9;background:#ffffff;" onmouseover="this.style.background='#fefce8'" onmouseout="this.style.background='#ffffff'">
+              <a href="disco.html?id=${n.discoId}" style="display:flex;gap:10px;align-items:center;padding:9px 8px 9px 12px;text-decoration:none;color:#18181b;flex:1;min-width:0;">
+                <div style="position:relative;flex-shrink:0;">
+                  ${avHtml}
+                  <span style="position:absolute;bottom:-2px;right:-3px;background:#fff;border-radius:50%;font-size:11px;line-height:1;padding:1px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${n.icon}</span>
+                </div>
+                <div style="flex:1;min-width:0;line-height:1.35;">
+                  <div>${n.text}</div>
+                  <div style="font-size:10.5px;color:#71717a;margin-top:2px;">${n.date}</div>
+                </div>
+              </a>
+              <button type="button" onclick="DCG.dismissNotif(event, '${esc(n.key)}')" title="Eliminar notificación" style="background:none;border:none;color:#a1a1aa;font-size:13px;font-weight:800;padding:8px 11px;cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#a1a1aa'">✕</button>
+            </div>
           `;
         }).join('')
       : '<div style="padding:18px 12px;text-align:center;color:#71717a;">No tienes notificaciones recientes.</div>';
@@ -156,10 +163,14 @@ window.DCG = (function() {
     box.innerHTML = `
       <div style="background:#18181b;color:#ffffff;padding:8px 12px;font-weight:800;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;">
         <span>🔔 Notificaciones</span>
-        <button type="button" onclick="document.getElementById('dcg-notif-dropdown')?.remove()" style="background:none;border:none;color:#a1a1aa;font-weight:800;cursor:pointer;">✕</button>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${notificationsList.length ? `<button type="button" onclick="DCG.dismissAllNotifs(event)" style="background:none;border:none;color:#fca5a5;font-size:10px;font-weight:800;cursor:pointer;text-transform:uppercase;">Limpiar</button>` : ''}
+          <button type="button" onclick="document.getElementById('dcg-notif-dropdown')?.remove()" style="background:none;border:none;color:#a1a1aa;font-weight:800;cursor:pointer;">✕</button>
+        </div>
       </div>
-      <div style="max-height:310px;overflow-y:auto;">${rowsHtml}</div>
+      <div id="dcg-notif-list" style="max-height:310px;overflow-y:auto;">${rowsHtml}</div>
     `;
+
     document.body.appendChild(box);
 
     setTimeout(() => {
@@ -173,6 +184,39 @@ window.DCG = (function() {
     }, 10);
   }
 
+  function dismissNotif(ev, key) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (!currentUser) return;
+    try {
+      const prev = JSON.parse(localStorage.getItem('dcg_del_notifs_' + currentUser.id) || '[]');
+      const merged = [...new Set([...prev, key])].slice(-200);
+      localStorage.setItem('dcg_del_notifs_' + currentUser.id, JSON.stringify(merged));
+    } catch (e) {}
+    notificationsList = notificationsList.filter(n => n.key !== key);
+    const row = document.querySelector(`[data-notif-key="${key}"]`);
+    if (row) row.remove();
+    const listEl = document.getElementById('dcg-notif-list');
+    if (listEl && !notificationsList.length) {
+      listEl.innerHTML = '<div style="padding:18px 12px;text-align:center;color:#71717a;">No tienes notificaciones recientes.</div>';
+    }
+  }
+
+  function dismissAllNotifs(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (!currentUser || !notificationsList.length) return;
+    try {
+      const prev = JSON.parse(localStorage.getItem('dcg_del_notifs_' + currentUser.id) || '[]');
+      const merged = [...new Set([...prev, ...notificationsList.map(n => n.key)])].slice(-200);
+      localStorage.setItem('dcg_del_notifs_' + currentUser.id, JSON.stringify(merged));
+    } catch (e) {}
+    notificationsList = [];
+    const listEl = document.getElementById('dcg-notif-list');
+    if (listEl) {
+      listEl.innerHTML = '<div style="padding:18px 12px;text-align:center;color:#71717a;">No tienes notificaciones recientes.</div>';
+    }
+  }
+
+   
   function esc(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -623,6 +667,8 @@ window.DCG = (function() {
     logout,
     openPMModal,
     toggleNotifDropdown,
+    dismissNotif,
+    dismissAllNotifs,
     uploadOptimizedImage,
     resolverMuestrasMP3,
     getUser: () => currentUser,
