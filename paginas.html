@@ -186,8 +186,12 @@
           mount.innerHTML = '<div style="padding:24px;text-align:center;color:#dc2626;font-weight:700;">Usuario no encontrado.</div>';
           return;
         }
-        document.title = `Perfil de ${prof.username} — DECIBELIOS`;
-        const { data: userDiscos } = await sb.from('discos').select('id, artista, titulo, portada, anio').eq('user_id', prof.id).order('id', { ascending: false });
+                document.title = `Perfil de ${prof.username} — DECIBELIOS`;
+        const [{ data: userDiscos }, { data: userLikes }] = await Promise.all([
+          sb.from('discos').select('id, artista, titulo, portada, anio').eq('user_id', prof.id).order('id', { ascending: false }),
+          sb.from('likes').select('id, disco_id, discos:disco_id(id, artista, titulo, portada, anio)').eq('user_id', prof.id).order('id', { ascending: false })
+        ]);
+        const favDiscos = (userLikes || []).map(l => l.discos).filter(Boolean);
         const isOwner = user && user.id === prof.id;
 
         mount.innerHTML = `
@@ -205,7 +209,9 @@
                     ${prof.role === 'mod' ? '<span style="background:#1e3a8a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">MOD</span>' : ''}
                     ${prof.role === 'colaborador' ? '<span style="background:#047857;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">COLABORADOR</span>' : ''}
                   </h2>
-                  <div style="font-size:12px;color:#52525b;">Miembro desde ${DCG.formatDate(prof.created_at)} • <strong>${(userDiscos || []).length} discos aportados</strong></div>
+                  <div style="font-size:12px;color:#52525b;">
+                    Miembro desde ${DCG.formatDate(prof.created_at)} • <strong>${(userDiscos || []).length} discos aportados</strong> • <strong>${favDiscos.length} favoritos</strong>
+                  </div>
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -217,7 +223,7 @@
           </div>
 
           <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;">Discos aportados por ${DCG.esc(prof.username)}</h3>
-          <div class="dcg-related-grid">
+          <div class="dcg-related-grid" style="margin-bottom:24px;">
             ${(userDiscos || []).map(d => `
               <a href="disco.html?id=${d.id}" class="dcg-rel-card">
                 <img src="${DCG.esc(d.portada)}" alt="">
@@ -226,7 +232,19 @@
               </a>
             `).join('') || '<div style="color:#6b7280;font-size:12px;">Este usuario aún no ha subido discos.</div>'}
           </div>
+
+          <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;border-top:1px solid #e4e4e7;padding-top:16px;">⭐ Discos favoritos de ${DCG.esc(prof.username)} (${favDiscos.length})</h3>
+          <div class="dcg-related-grid">
+            ${favDiscos.map(d => `
+              <a href="disco.html?id=${d.id}" class="dcg-rel-card">
+                <img src="${DCG.esc(d.portada)}" alt="">
+                <div style="font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(d.artista)}</div>
+                <div style="font-size:11px;color:#52525b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${DCG.esc(d.titulo)} (${DCG.esc(d.anio || '')})</div>
+              </a>
+            `).join('') || '<div style="color:#6b7280;font-size:12px;">Aún no ha marcado ningún disco como favorito.</div>'}
+          </div>
         `;
+
         if (isOwner) {
           document.getElementById('up-av').onchange = async (e) => {
             const f = e.target.files[0];
