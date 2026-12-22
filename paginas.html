@@ -151,7 +151,7 @@
         `;
       }
 
-      if (view === 'miembros') {
+      else if (view === 'miembros') {
         const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
         mount.innerHTML = `
           <div class="dcg-page-card">
