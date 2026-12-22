@@ -151,30 +151,35 @@
         `;
       }
 
-      else if (view === 'miembros') {
-        document.title = 'Miembros — DECIBELIOS';
+      if (view === 'miembros') {
         const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
         mount.innerHTML = `
-          <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">👥 MIEMBROS DE DECIBELIOS (${(users || []).length})</h2>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
-            ${(users || []).map(u => `
-              <a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" class="db-mod-card" style="flex-direction:row;align-items:center;gap:12px;">
-                ${u.avatar_url
-                  ? `<img src="${DCG.esc(u.avatar_url)}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`
-                  : `<div class="db-comm-av-fallback" style="width:42px;height:42px;font-size:15px;">${DCG.esc(u.username.charAt(0))}</div>`}
-                <div>
-            <div>
-                  <div style="font-weight:800;font-size:13px;">${DCG.esc(u.username)}</div>
-                  <div style="font-size:11px;font-weight:700;color:${u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#1e3a8a' : (u.role === 'colaborador' ? '#047857' : '#52525b'))};">
-                    ${u.role === 'admin' ? '🛡️ Administrador' : (u.role === 'mod' ? '⚖️ Moderador' : (u.role === 'colaborador' ? '💿 Colaborador' : 'Miembro'))}
-                  </div>
-                </div>
-
-              </a>
-            `).join('')}
+          <div class="dcg-page-card">
+            <h1 class="dcg-page-title">👥 MIEMBROS DE DECIBELIOS (${(users || []).length})</h1>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+              ${(users || []).map(u => {
+                const av = u.avatar_url
+                  ? `<img src="${DCG.esc(u.avatar_url)}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #d4d4d8;" alt="">`
+                  : `<div style="width:42px;height:42px;border-radius:50%;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;">${DCG.esc(u.username.charAt(0).toUpperCase())}</div>`;
+                const roleColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#1e3a8a' : (u.role === 'colaborador' ? '#047857' : '#52525b'));
+                const roleLabel = u.role === 'admin' ? '🛡️ Administrador' : (u.role === 'mod' ? '⚖️ Moderador' : (u.role === 'colaborador' ? '💿 Colaborador' : 'Miembro'));
+                return `
+                  <a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #e4e4e7;border-radius:6px;text-decoration:none;color:#18181b;background:#fafafa;">
+                    ${av}
+                    <div>
+                      <div style="font-weight:800;font-size:13px;">${DCG.esc(u.username)}</div>
+                      <div style="font-size:11px;font-weight:700;color:${roleColor};">${roleLabel}</div>
+                    </div>
+                  </a>
+                `;
+              }).join('')}
+            </div>
           </div>
         `;
-      } else if (view === 'perfil') {
+        return;
+      }
+
+      else if (view === 'perfil') {
         const targetName = params.get('u') || profile?.username || '';
         const { data: prof } = await sb.from('profiles').select('*').ilike('username', targetName).maybeSingle();
         if (!prof) {
