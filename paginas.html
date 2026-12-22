@@ -396,9 +396,9 @@
                   <strong>📊 Estadísticas del catálogo en tiempo real:</strong> Si quieres explorar las cifras de mi colección (estilos más frecuentes, sellos discográficos, artistas con más referencias, años de publicación o discos con audio disponible), haz clic directamente sobre este botón:
                 </p>
                 <div style="text-align: center; margin-top: 8px;">
-                  <button type="button" onclick="window.location.assign('paginas.html?v=estadisticas')" style="display: inline-flex; align-items: center; gap: 5px; background: #ffffff; border: 1px solid #cccccc; border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: bold; color: #222222; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.08);" title="Haz clic para abrir las estadísticas">
-                    <span>📊</span> Total Discos: <span style="color: #cc0000; font-weight: 900;">${totalDiscosAcerca || 0}</span>
-                  </button>
+<button type="button" onclick="event.stopPropagation(); window.location.href='paginas.html?v=estadisticas';" style="display: inline-flex; align-items: center; gap: 5px; background: #ffffff; border: 1px solid #cccccc; border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: bold; color: #222222; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.08);" title="Haz clic para abrir las estadísticas">
+  <span>📊</span> Total Discos: <span style="color: #cc0000; font-weight: 900;">${totalDiscosAcerca || 0}</span>
+</button>
                 </div>
               </div>
 
