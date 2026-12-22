@@ -113,6 +113,12 @@
         return;
       }
 
+      try {
+        const seenMap = JSON.parse(localStorage.getItem('dcg_seen_discos') || '{}');
+        seenMap[disco.id] = Date.now();
+        localStorage.setItem('dcg_seen_discos', JSON.stringify(seenMap));
+      } catch (e) {}
+
       document.title = `${disco.artista} - ${disco.titulo} — DECIBELIOS`;
 
       function tagLink(val, field = 'q') {
