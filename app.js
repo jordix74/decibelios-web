@@ -184,10 +184,13 @@ window.DCG = (function() {
         : `<span class="dcg-av-ini">${esc(currentProfile.username.charAt(0).toUpperCase())}</span>`;
       const badgeRole = currentProfile.role === 'admin'
         ? '<span class="dcg-badge-count">ADMIN</span>'
-        : (currentProfile.role === 'mod' ? '<span class="dcg-badge-count" style="background:#15803d;">MOD</span>' : '');
+        : (currentProfile.role === 'mod'
+          ? '<span class="dcg-badge-count" style="background:#1e3a8a;">MOD</span>'
+          : (currentProfile.role === 'colaborador' ? '<span class="dcg-badge-count" style="background:#047857;">COLABORADOR</span>' : ''));
       const staffBtn = isStaff
         ? `<a href="paginas.html?v=admin" class="dcg-top-btn" style="background:#7f1d1d;border-color:#dc2626;color:#fff;">🛡️ Admin</a>`
         : '';
+
 
       top.innerHTML = `
         <div class="dcg-topbar-left">
