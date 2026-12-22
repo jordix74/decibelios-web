@@ -303,8 +303,8 @@
                 <tbody>
                   ${(users || []).map(u => {
                     const isSelf = u.id === user.id;
-                    const badgeColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#16a34a' : (u.role === 'banned' ? '#000000' : '#52525b'));
-                    const badgeLabel = u.role === 'admin' ? 'ADMIN' : (u.role === 'mod' ? 'MOD' : (u.role === 'banned' ? 'BANEADO' : 'MIEMBRO'));
+                    const badgeColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#16a34a' : (u.role === 'colaborador' ? '#0284c7' : (u.role === 'banned' ? '#000000' : '#52525b')));
+                    const badgeLabel = u.role === 'admin' ? 'ADMIN' : (u.role === 'mod' ? 'MOD' : (u.role === 'colaborador' ? 'COLABORADOR' : (u.role === 'banned' ? 'BANEADO' : 'MIEMBRO')));
                     return `
                       <tr>
                         <td>
@@ -316,12 +316,15 @@
                         </td>
                         <td style="text-align:right;white-space:nowrap;">
                           ${isSelf ? '<span style="font-size:11px;color:#6b7280;">(Tu cuenta)</span>' : `
+                            ${isAdmin && u.role === 'user' ? `<button type="button" class="dcg-pill-btn" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" onclick="DCGAdminSetRole('${u.id}','colaborador')">Hacer Colaborador</button>` : ''}
+                            ${isAdmin && u.role === 'colaborador' ? `<button type="button" class="dcg-pill-btn" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Colaborador</button>` : ''}
                             ${isAdmin && u.role !== 'mod' && u.role !== 'admin' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','mod')">Hacer Mod</button>` : ''}
                             ${isAdmin && u.role === 'mod' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Mod</button>` : ''}
                             ${u.role !== 'banned' && u.role !== 'admin'
                               ? `<button type="button" class="dcg-top-btn red" onclick="DCGAdminSetRole('${u.id}','banned')">🚫 Banear</button>`
                               : (u.role === 'banned' ? `<button type="button" class="dcg-pill-btn" style="background:#dcfce7;border-color:#16a34a;color:#15803d;" onclick="DCGAdminSetRole('${u.id}','user')">✅ Desbanear</button>` : '')}
                           `}
+
                         </td>
                       </tr>
                     `;
