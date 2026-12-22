@@ -386,6 +386,14 @@
       });
       window.DCGFilterByTag = function(tagVal) {
         const qInput = document.getElementById('dcg-q');
+        const selAnio = document.getElementById('dcg-f-anio');
+        if (/^\d{4}$/.test(String(tagVal).trim()) && selAnio) {
+          if (qInput) qInput.value = '';
+          selAnio.value = String(tagVal).trim();
+          applyFilters();
+          window.scrollTo({ top: 180, behavior: 'smooth' });
+          return;
+        }
         if (qInput) {
           qInput.value = tagVal;
           applyFilters();
