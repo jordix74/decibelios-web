@@ -500,8 +500,15 @@
 
       getEl("dcg_btnPublish").onclick = async function() {
         var btn = this, status = getEl("dcg_status");
-        const canPublish = profile && ['admin', 'mod', 'colaborador'].includes(profile.role);
+        const pActual = DCG.getProfile();
+        const canPublish = pActual && ['admin', 'mod', 'colaborador'].includes(pActual.role);
         if (!canPublish) {
+          status.style.color = "#d92323";
+          status.textContent = "No tienes permiso para publicar ninguna ficha.";
+          alert("No tienes permiso para publicar ninguna ficha.");
+          return;
+        }
+
           status.style.color = "#d92323";
           status.textContent = "No tienes permiso para publicar ninguna ficha.";
           alert("No tienes permiso para publicar ninguna ficha.");
