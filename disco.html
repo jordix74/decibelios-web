@@ -234,7 +234,10 @@
             : `<div style="width:36px;height:36px;border-radius:50%;background:#18181b;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${DCG.esc(uName.charAt(0).toUpperCase())}</div>`;
           const roleBadge = uRole === 'admin'
             ? '<span style="background:#dc2626;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">ADMIN</span>'
-            : (uRole === 'mod' ? '<span style="background:#16a34a;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">MOD</span>' : '');
+            : (uRole === 'mod'
+              ? '<span style="background:#1e3a8a;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">MOD</span>'
+              : (uRole === 'colaborador' ? '<span style="background:#047857;color:#fff;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:3px;margin-left:5px;">COLABORADOR</span>' : ''));
+
 
           return `
             <div class="dcg-comment-card">
