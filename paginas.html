@@ -229,7 +229,8 @@
             window.location.reload();
           };
         }
-      } else if (view === 'tutorial') {
+      } 
+      if (view === 'tutorial') {
         document.title = 'Tutorial — DECIBELIOS';
         mount.innerHTML = `
           <div style="font-family:Arial,Helvetica,sans-serif; color:#222;">
@@ -372,41 +373,11 @@
         };
       } else {
         document.title = 'Acerca de — DECIBELIOS';
-        const { count: totalDiscosAcerca } = await sb.from('discos').select('*', { count: 'exact', head: true });
         mount.innerHTML = `
-          <div style="font-family:Arial,Helvetica,sans-serif; color:#222;">
-            <h1 style="background:#18181b; color:#ffffff; font-size:14px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; padding:11px 16px; margin:0 0 18px 0; border-radius:5px; border-bottom:3px solid #dc2626;">
-              ℹ️ Acerca de DECIBELIOS
-            </h1>
-
-            <div style="text-align: center; padding: 0.5em 0 1.2em 0;">
-              <img alt="Decibelios" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEibANR3bXAn20Ar2Q1UFkS6wlEs2pZPGqKC0wty-c7gs5hMafge2ZeSCH0ru58-0JKwYwKWm8pDBrNPtZ1IFVfrgl8UyqD0-P7AwC9OTgZqPmyax1qgw5LZWBlhkxcEkA1Bs6UHAyZjWZa1D99nW2bN5KIc_fSMMfOj7q8JiycdA1xEzyZQ8CCWxkY2FtA/s200/image_c0cd140.jpg" style="border: none !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; display: inline-block;" />
-            </div>
-
-            <div class="texto-acerca" style="font-size:13.5px; line-height:1.65; color:#27272a;">
-              Bienvenidos. <strong>DECIBELIOS</strong> es un archivo colaborativo dedicado a la preservación, catalogación y difusión de ediciones musicales en vinilo, CD, cassette y formatos de colección. Todo el proyecto está diseñado con estética clásica de <em>tracker</em> musical para ofrecer búsquedas instantáneas, fichas técnicas detalladas y escucha previa de muestras.
-              <br /><br />
-              Esta web no tiene finalidad lucrativa alguna; los contenidos que aquí se presentan son únicamente con fin divulgativo. La idea de crear este sitio es para poder compartir con todo el mundo toda la música que he ido coleccionando con el paso de los años. Mis gustos musicales son muy variados. Me encanta la música electrónica y de guitarreo de los años 80s, 90s, hasta hoy. Sobre todo aquella música que sonaba en multitud de salas y pubs de la costa levantina en aquellos años.
-              <br /><br />
-              Para terminar, comentaros que todos los discos están ripeados a máxima calidad en mp3 320 kbps. El motivo por el que he decidido compartir los discos a esta calidad de audio es porque, después de escuchar algunos discos en Lossless y en mp3 320 kbps, he llegado a la conclusión de que para mí suenan igual; no le encuentro ninguna diferencia, por lo que veo una tontería estar ocupando más espacio en disco para nada. Disfruta del contenido publicado en la web y, si te gusta, mi recomendación es que te compres la música en formato físico.
-
-              <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #cc0000; border-radius: 5px; padding: 14px 16px; margin: 18px 0; font-size: 13.5px; line-height: 1.55; color: #1e293b;">
-                <p style="margin: 0 0 10px 0;">
-                  <strong>📊 Estadísticas del catálogo en tiempo real:</strong> Si quieres explorar las cifras de mi colección (estilos más frecuentes, sellos discográficos, artistas con más referencias, años de publicación o discos con audio disponible), haz clic directamente sobre este botón:
-                </p>
-                <div style="text-align: center; margin-top: 8px;">
-<button type="button" onclick="event.stopPropagation(); window.location.href='paginas.html?v=estadisticas';" style="display: inline-flex; align-items: center; gap: 5px; background: #ffffff; border: 1px solid #cccccc; border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: bold; color: #222222; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.08);" title="Haz clic para abrir las estadísticas">
-  <span>📊</span> Total Discos: <span style="color: #cc0000; font-weight: 900;">${totalDiscosAcerca || 0}</span>
-</button>
-                </div>
-              </div>
-
-              Saludos.
-            </div>
-
-            <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e5e5e5; text-align:right;">
-              <a href="index.html" style="display:inline-block; background:#18181b; color:#fff !important; text-decoration:none; font-size:12px; font-weight:bold; padding:7px 14px; border-radius:4px;">← Volver al catálogo</a>
-            </div>
+          <h2 style="margin:0 0 12px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">ℹ️ ACERCA DE DECIBELIOS</h2>
+          <div style="line-height:1.75;font-size:13px;color:#27272a;">
+            <p><strong>DECIBELIOS</strong> es un archivo colaborativo dedicado a la preservación, catalogación y difusión de ediciones musicales en vinilo, CD, cassette y formatos de colección.</p>
+            <p>Todo el proyecto está diseñado con estética clásica de <em>tracker</em> musical para ofrecer búsquedas instantáneas, fichas técnicas detalladas y escucha previa de muestras.</p>
           </div>
         `;
       }
