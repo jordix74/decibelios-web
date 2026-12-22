@@ -107,12 +107,17 @@
 
       const [{ data: discos }, { data: comments }, { data: latestUsers, count: usersCount }] = await Promise.all([
         sb.from('discos').select('*, profiles:user_id(username)').order('id', { ascending: false }),
-        sb.from('comments').select('id, disco_id, created_at, discos:disco_id(artista, titulo), profiles:user_id(username, avatar_url)').order('id', { ascending: false }),
+        sb.from('comments').select('id, disco_id, user_id, created_at, discos:disco_id(artista, titulo), profiles:user_id(username, avatar_url)').order('id', { ascending: false }),
         sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false })
       ]);
       allDiscos = discos || [];
       const allComments = comments || [];
-
+    const latestCommByDisco = {};
+      allComments.forEach(c => {
+        if (!latestCommByDisco[c.disco_id]) latestCommByDisco[c.disco_id] = c;
+      });
+      let seenDiscos = {};
+      try { seenDiscos = JSON.parse(localStorage.getItem('dcg_seen_discos') || '{}'); } catch (e) {}
 
            allComments.forEach(c => {
         commentsByDisco[c.disco_id] = (commentsByDisco[c.disco_id] || 0) + 1;
