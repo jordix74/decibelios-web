@@ -163,9 +163,13 @@
                   ? `<img src="${DCG.esc(u.avatar_url)}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">`
                   : `<div class="db-comm-av-fallback" style="width:42px;height:42px;font-size:15px;">${DCG.esc(u.username.charAt(0))}</div>`}
                 <div>
+            <div>
                   <div style="font-weight:800;font-size:13px;">${DCG.esc(u.username)}</div>
-                  <div style="font-size:11px;color:#52525b;">${u.role === 'admin' ? '🛡️ Administrador' : (u.role === 'mod' ? '⚖️ Moderador' : 'Miembro')}</div>
+                  <div style="font-size:11px;font-weight:700;color:${u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#1e3a8a' : (u.role === 'colaborador' ? '#047857' : '#52525b'))};">
+                    ${u.role === 'admin' ? '🛡️ Administrador' : (u.role === 'mod' ? '⚖️ Moderador' : (u.role === 'colaborador' ? '💿 Colaborador' : 'Miembro'))}
+                  </div>
                 </div>
+
               </a>
             `).join('')}
           </div>
@@ -190,7 +194,12 @@
                   ? `<img src="${DCG.esc(prof.avatar_url)}" style="width:82px;height:82px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-top:-44px;background:#fff;position:relative;z-index:5;box-shadow:0 3px 10px rgba(0,0,0,0.25);">`
                   : `<div class="db-comm-av-fallback" style="width:82px;height:82px;font-size:28px;border:3px solid #fff;margin-top:-44px;position:relative;z-index:5;box-shadow:0 3px 10px rgba(0,0,0,0.25);">${DCG.esc(prof.username.charAt(0))}</div>`}
                 <div>
-                  <h2 style="margin:0;font-size:18px;">${DCG.esc(prof.username)}</h2>
+                  <h2 style="margin:0;font-size:18px;display:flex;align-items:center;gap:8px;">
+                    ${DCG.esc(prof.username)}
+                    ${prof.role === 'admin' ? '<span style="background:#dc2626;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">ADMIN</span>' : ''}
+                    ${prof.role === 'mod' ? '<span style="background:#1e3a8a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">MOD</span>' : ''}
+                    ${prof.role === 'colaborador' ? '<span style="background:#047857;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:3px;">COLABORADOR</span>' : ''}
+                  </h2>
                   <div style="font-size:12px;color:#52525b;">Miembro desde ${DCG.formatDate(prof.created_at)} • <strong>${(userDiscos || []).length} discos aportados</strong></div>
                 </div>
               </div>
@@ -303,7 +312,7 @@
                 <tbody>
                   ${(users || []).map(u => {
                     const isSelf = u.id === user.id;
-                    const badgeColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#16a34a' : (u.role === 'colaborador' ? '#0284c7' : (u.role === 'banned' ? '#000000' : '#52525b')));
+                                     const badgeColor = u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#1e3a8a' : (u.role === 'colaborador' ? '#047857' : (u.role === 'banned' ? '#000000' : '#52525b')));
                     const badgeLabel = u.role === 'admin' ? 'ADMIN' : (u.role === 'mod' ? 'MOD' : (u.role === 'colaborador' ? 'COLABORADOR' : (u.role === 'banned' ? 'BANEADO' : 'MIEMBRO')));
                     return `
                       <tr>
@@ -316,10 +325,10 @@
                         </td>
                         <td style="text-align:right;white-space:nowrap;">
                           ${isSelf ? '<span style="font-size:11px;color:#6b7280;">(Tu cuenta)</span>' : `
-                            ${isAdmin && u.role === 'user' ? `<button type="button" class="dcg-pill-btn" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" onclick="DCGAdminSetRole('${u.id}','colaborador')">Hacer Colaborador</button>` : ''}
-                            ${isAdmin && u.role === 'colaborador' ? `<button type="button" class="dcg-pill-btn" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Colaborador</button>` : ''}
-                            ${isAdmin && u.role !== 'mod' && u.role !== 'admin' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','mod')">Hacer Mod</button>` : ''}
-                            ${isAdmin && u.role === 'mod' ? `<button type="button" class="dcg-pill-btn" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Mod</button>` : ''}
+                            ${isAdmin && u.role === 'user' ? `<button type="button" class="dcg-pill-btn" style="background:#d1fae5;border-color:#047857;color:#065f46;" onclick="DCGAdminSetRole('${u.id}','colaborador')">Hacer Colaborador</button>` : ''}
+                            ${isAdmin && u.role === 'colaborador' ? `<button type="button" class="dcg-pill-btn" style="background:#d1fae5;border-color:#047857;color:#065f46;" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Colaborador</button>` : ''}
+                            ${isAdmin && u.role !== 'mod' && u.role !== 'admin' ? `<button type="button" class="dcg-pill-btn" style="background:#dbeafe;border-color:#1e3a8a;color:#1e3a8a;" onclick="DCGAdminSetRole('${u.id}','mod')">Hacer Mod</button>` : ''}
+                            ${isAdmin && u.role === 'mod' ? `<button type="button" class="dcg-pill-btn" style="background:#dbeafe;border-color:#1e3a8a;color:#1e3a8a;" onclick="DCGAdminSetRole('${u.id}','user')">Quitar Mod</button>` : ''}
                             ${u.role !== 'banned' && u.role !== 'admin'
                               ? `<button type="button" class="dcg-top-btn red" onclick="DCGAdminSetRole('${u.id}','banned')">🚫 Banear</button>`
                               : (u.role === 'banned' ? `<button type="button" class="dcg-pill-btn" style="background:#dcfce7;border-color:#16a34a;color:#15803d;" onclick="DCGAdminSetRole('${u.id}','user')">✅ Desbanear</button>` : '')}
