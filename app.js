@@ -359,9 +359,10 @@ window.DCG = (function() {
         .eq('receiver_id', currentUser.id)
         .eq('is_read', false);
       unreadPMs = count || 0;
-      await loadNotifications();
+      loadNotifications().then(() => renderTopbar());
     }
     renderTopbar();
+
 
     return { user: currentUser, profile: currentProfile };
   }
