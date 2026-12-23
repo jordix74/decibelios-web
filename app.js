@@ -375,8 +375,11 @@ window.DCG = (function() {
     }
   }
 
-  function renderShell(activePage) {
-    if (!document.getElementById('dcg-page-loader') && !document.body.dataset.dcgLoaded) {
+   function renderShell(activePage) {
+    const path = window.location.pathname.toLowerCase();
+    const isHomeOrDisco = path.endsWith('index.html') || path.endsWith('disco.html') || path.endsWith('/');
+
+    if (isHomeOrDisco && !document.getElementById('dcg-page-loader') && !document.body.dataset.dcgLoaded) {
       const ld = document.createElement('div');
       ld.id = 'dcg-page-loader';
       ld.innerHTML = '<div class="dcg-vinyl-spinner"></div><div style="color:#ffffff;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;">DECIBELIOS</div>';
