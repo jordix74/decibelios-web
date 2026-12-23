@@ -39,9 +39,7 @@
 <body>
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
-    <div id="dcg-pub-mount" style="margin-top:12px;">
-      <div class="dcg-gen-box" style="text-align:center;padding:30px;color:#52525b;">Cargando generador de fichas...</div>
-    </div>
+        <div id="dcg-pub-mount" style="margin-top:12px;min-height:420px;"></div>
   </div>
   <script>
     (async function() {
@@ -385,11 +383,12 @@
             idx++;
           }
         }
-        if (parsedTracks.length > 0) tracks = parsedTracks;
+         if (parsedTracks.length > 0) tracks = parsedTracks;
         getEl("dcg_paste_discogs").value = "";
         dibujarPistas();
         generarFicha();
       };
+
       var ids = ["dcg_artist","dcg_album","dcg_cover","dcg_label","dcg_label_logo","dcg_catno","dcg_saga","dcg_format","dcg_source_type","dcg_quality","dcg_country","dcg_released","dcg_genres","dcg_styles","dcg_credits","dcg_notes","dcg_archive","dcg_media","dcg_dl_url","dcg_did","dcg_durl"];
       for (var i = 0; i < ids.length; i++) { getEl(ids.slice(i, i + 1).shift()).oninput = generarFicha; }
 
@@ -581,6 +580,8 @@
 
       dibujarPistas();
       generarFicha();
+      document.body.dataset.dcgLoaded = '1';
+      DCG.hideLoader();
     })();
 
     window.esLineaCreditoOExtra = function(txt) {
