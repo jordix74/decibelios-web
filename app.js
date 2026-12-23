@@ -329,9 +329,48 @@ window.DCG = (function() {
     return txt.replace(/\n/g, '<br>');
   }
 
-  async function initSession() {
+  function activarPantallaBan(motivo = 'Tu cuenta o dirección IP ha sido bloqueada por la administración.') {
+    try { localStorage.setItem('dcg_device_banned', '1'); } catch (e) {}
+    document.documentElement.innerHTML = `
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Acceso Denegado — DECIBELIOS</title>
+      </head>
+      <body style="margin:0;padding:24px;background:#ffffff;color:#111827;font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;">
+        <div style="max-width:460px;border:2px solid #dc2626;border-radius:8px;padding:28px 24px;box-shadow:0 10px 25px rgba(0,0,0,0.08);">
+          <div style="font-size:44px;margin-bottom:10px;">⛔</div>
+          <h1 style="margin:0 0 10px 0;font-size:20px;font-weight:900;color:#dc2626;text-transform:uppercase;letter-spacing:0.5px;">Acceso Prohibido</h1>
+          <p style="margin:0 0 14px 0;font-size:13.5px;line-height:1.55;color:#374151;">${esc(motivo)}</p>
+          <div style="font-size:11.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:12px;">
+            <strong>DECIBELIOS</strong> — Sistema de seguridad y control de acceso.
+          </div>
+        </div>
+      </body>
+    `;
+    throw new Error('Acceso bloqueado');
+  }
+
+   
+    async function initSession() {
     const { data } = await sb.auth.getSession();
     currentUser = data?.session?.user || null;
+
+    // 1. Comprobar IP en Supabase y registrar última IP del usuario
+    let ipCheck = { banned: false };
+    try {
+      const { data: rpcRes } = await sb.rpc('dcg_check_and_log_ip', {
+        p_user_id: currentUser ? currentUser.id : null
+      });
+      if (rpcRes) ipCheck = rpcRes;
+    } catch (e) {}
+
+    // Si su IP está baneada (o tenía marca local y no ha cambiado de IP/VPN)
+    if (ipCheck.banned) {
+      if (currentUser) await sb.auth.signOut();
+      activarPantallaBan('Tu dirección IP ha sido expulsada permanentemente de DECIBELIOS.');
+    }
+
     if (currentUser) {
       let { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
       if (!prof) {
@@ -346,9 +385,7 @@ window.DCG = (function() {
 
       if (prof && prof.role === 'banned') {
         await sb.auth.signOut();
-        alert('Tu cuenta ha sido suspendida por la administración de DECIBELIOS.');
-        window.location.href = 'index.html';
-        return { user: null, profile: null };
+        activarPantallaBan('Tu cuenta y tu conexión han sido bloqueadas por la administración de DECIBELIOS.');
       }
 
       currentProfile = prof;
@@ -359,10 +396,9 @@ window.DCG = (function() {
         .eq('receiver_id', currentUser.id)
         .eq('is_read', false);
       unreadPMs = count || 0;
-      loadNotifications().then(() => renderTopbar());
+        loadNotifications().then(() => renderTopbar());
     }
     renderTopbar();
-
 
     return { user: currentUser, profile: currentProfile };
   }
