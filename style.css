@@ -186,6 +186,60 @@ a:hover {
   mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
 }
 
+/* COPOS DE NIEVE Y DESTELLOS EN CABECERA */
+.dcg-header-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dcg-snow-dot {
+  position: absolute;
+  top: -10px;
+  background: #ffffff;
+  border-radius: 50%;
+  opacity: 0.85;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+  animation: dcgSnowFall linear infinite;
+}
+
+.dcg-sparkle-dot {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: dcgSparkleTwinkle ease-in-out infinite alternate;
+}
+
+@keyframes dcgSnowFall {
+  0% {
+    transform: translateY(-10px) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(190px) translateX(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes dcgSparkleTwinkle {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.1;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
 
 /* BOTÓN SINTONÍA EN CABECERA */
 .dcg-radio-btn {
