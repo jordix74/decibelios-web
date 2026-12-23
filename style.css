@@ -1401,6 +1401,81 @@ footer {
   }
 }
 
+/* =========================================================
+   AJUSTES RESPONSIVE PARA MÓVIL (DECIBELIOS)
+   ========================================================= */
+@media (max-width: 768px) {
+  /* 1. Eliminar el hueco blanco debajo del menú */
+  #dcg-shell-header {
+    min-height: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  .dcg-main-box {
+    margin-top: 8px !important;
+    padding: 10px !important;
+  }
+
+  /* 2. Hacer más compactos los botones de la barra superior */
+  .dcg-topbar {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+    flex-wrap: wrap;
+  }
+
+  .dcg-topbar-right {
+    gap: 4px !important;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .dcg-top-btn {
+    padding: 4px 7px !important;
+    font-size: 10.5px !important;
+  }
+
+  .dcg-user-pill {
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+  }
+
+  /* 3. Ajustar la tabla del catálogo al ancho exacto del móvil */
+  .dcg-table-wrap {
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .dcg-tracker-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  /* Ocultar columnas secundarias (Sello, Bitrate, Subido por) en móvil */
+  .dcg-tracker-table th:nth-child(n+4),
+  .dcg-tracker-table td:nth-child(n+4) {
+    display: none !important;
+  }
+
+  /* Proporción limpia para Tipo (58px), Portada (74px) y Título (resto) */
+  .dcg-tracker-table th:nth-child(1),
+  .dcg-tracker-table td:nth-child(1) {
+    width: 58px !important;
+    padding: 6px 4px !important;
+  }
+
+  .dcg-tracker-table th:nth-child(2),
+  .dcg-tracker-table td:nth-child(2) {
+    width: 74px !important;
+    padding: 6px 4px !important;
+  }
+
+  .dcg-tracker-table th:nth-child(3),
+  .dcg-tracker-table td:nth-child(3) {
+    width: auto !important;
+    padding: 8px 6px !important;
+    word-break: break-word;
+  }
+}
 
 
 
