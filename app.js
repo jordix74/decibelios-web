@@ -919,36 +919,47 @@ window.DCG = (function() {
     }
   }
 
-  function iniciarSintoniaRadio() {
+    function iniciarSintoniaRadio() {
     const btn = document.getElementById('dcg-btn-intro-audio');
-    if (!btn || btn.dataset.bound || !cfg.SINTONIA_INTRO) return;
+    const audioUrl = (window.DECIBELIOS_CONFIG && window.DECIBELIOS_CONFIG.SINTONIA_INTRO) || cfg.SINTONIA_INTRO;
+    if (!btn || btn.dataset.bound || !audioUrl) return;
     btn.dataset.bound = '1';
 
-    const audio = new Audio(cfg.SINTONIA_INTRO);
+    const audio = new Audio(audioUrl);
     audio.loop = true;
     let userPaused = false;
 
     const setPlayingUI = (on) => {
       btn.classList.toggle('playing', on);
-      btn.title = on ? 'Sintonía sonando (clic para silenciar)' : 'Sintonía pausada (clic para activar)';
+      btn.title = on ? 'Sintonía sonando (clic para pausar)' : 'Sintonía pausada (clic para activar)';
     };
 
     const tryPlay = () => {
-      if (userPaused || !audio.paused) return;
-      audio.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+      if (userPaused) return;
+      audio.play().then(() => {
+        setPlayingUI(true);
+      }).catch(() => {
+        // Si el navegador bloquea el autoplay inicial, deja las barritas visibles listas para arrancar al primer clic
+        setPlayingUI(false);
+      });
     };
 
+    // Intento automático al entrar en index.html
     tryPlay();
 
+    // Arranca en cuanto el usuario haga su primer clic o toque en la portada
+    const unlockEvents = ['click', 'touchstart', 'keydown'];
     const unlockOnce = (e) => {
-      if (e.target.closest('#dcg-btn-intro-audio')) return;
+      if (e.target && e.target.closest && e.target.closest('#dcg-btn-intro-audio')) return;
       tryPlay();
-      document.removeEventListener('click', unlockOnce);
+      unlockEvents.forEach(ev => document.removeEventListener(ev, unlockOnce));
     };
-    document.addEventListener('click', unlockOnce);
+    unlockEvents.forEach(ev => document.addEventListener(ev, unlockOnce, { passive: true }));
 
+    // Clic directo sobre las barritas: alterna pausa / play
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      unlockEvents.forEach(ev => document.removeEventListener(ev, unlockOnce));
       if (audio.paused) {
         userPaused = false;
         audio.play().then(() => setPlayingUI(true)).catch(() => {});
@@ -959,6 +970,7 @@ window.DCG = (function() {
       }
     });
   }
+
   function openAuthModal(mode = 'login') {
     let ov = document.getElementById('dcg-auth-modal');
     if (!ov) {
