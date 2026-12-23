@@ -14,6 +14,7 @@ window.DCG = (function() {
   let chatUnread = 0;
   let chatOpen = localStorage.getItem('dcg_chat_open') === '1';
   let chatChannel = null;
+  let chatSoundEnabled = localStorage.getItem('dcg_chat_sound') !== '0';
 
   async function loadNotifications() {
     if (!currentUser) return;
@@ -483,8 +484,57 @@ window.DCG = (function() {
     }
   }
   /* =========================================================
-     CHATBOX EN TIEMPO REAL (24 HORAS)
+     CHATBOX EN TIEMPO REAL (24 HORAS + EMOJIS + SONIDO MENCIÓN)
      ========================================================= */
+  function playMentionChime() {
+    if (!chatSoundEnabled) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.28);
+    } catch (e) {}
+  }
+
+  function isMentionForMe(body) {
+    const myNick = currentProfile?.username || '';
+    if (!myNick || !body) return false;
+    const rx = new RegExp(`@${myNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zA-Z0-9_.-])`, 'i');
+    return rx.test(body);
+  }
+
+  function toggleChatSound() {
+    chatSoundEnabled = !chatSoundEnabled;
+    localStorage.setItem('dcg_chat_sound', chatSoundEnabled ? '1' : '0');
+    const btn = document.getElementById('dcg-chat-sound-btn');
+    if (btn) {
+      btn.textContent = chatSoundEnabled ? '🔔' : '🔕';
+      btn.title = chatSoundEnabled ? 'Sonido de menciones activado' : 'Sonido de menciones silenciado';
+    }
+    if (chatSoundEnabled) playMentionChime();
+  }
+
+  function insertChatEmoji(emoji) {
+    const inp = document.getElementById('dcg-chat-input');
+    if (!inp) return;
+    const start = inp.selectionStart ?? inp.value.length;
+    const end = inp.selectionEnd ?? inp.value.length;
+    inp.value = inp.value.slice(0, start) + emoji + inp.value.slice(end);
+    inp.focus();
+    const pos = start + emoji.length;
+    inp.setSelectionRange(pos, pos);
+  }
+
   function ensureChatPanel() {
     let panel = document.getElementById('dcg-chat-panel');
     if (panel) return panel;
@@ -493,8 +543,14 @@ window.DCG = (function() {
     panel.id = 'dcg-chat-panel';
     panel.className = 'dcg-chat-panel' + (chatOpen ? ' open' : '');
 
+    const emojis = ['💿', '🎶', '🔥', '👍', '🎧', '🎸', '🤘', '❤️', '😂', '👏', '🙌', '👀'];
+    const emojiBarHtml = emojis
+      .map(em => `<button type="button" class="dcg-emoji-btn" onclick="DCG.insertChatEmoji('${em}')" title="Insertar ${em}">${em}</button>`)
+      .join('');
+
     const inputHtml = (currentUser && currentProfile)
       ? `
+        <div class="dcg-chat-emojis">${emojiBarHtml}</div>
         <form class="dcg-chat-form" id="dcg-chat-form">
           <input type="text" id="dcg-chat-input" class="dcg-chat-input" maxlength="350" placeholder="Escribe un mensaje en el chatbox... (usa @nick para mencionar)" autocomplete="off" required>
           <button type="submit" class="dcg-chat-send">Enviar</button>
@@ -509,7 +565,10 @@ window.DCG = (function() {
     panel.innerHTML = `
       <div class="dcg-chat-head">
         <span>💬 Chatbox de la Comunidad <span class="dcg-chat-subinfo">• Mensajes efímeros (se borran a las 24h)</span></span>
-        <button type="button" class="dcg-top-btn" onclick="DCG.toggleChatbox()">Cerrar ✕</button>
+        <div class="dcg-chat-head-actions">
+          <button type="button" id="dcg-chat-sound-btn" class="dcg-top-btn" onclick="DCG.toggleChatSound()" title="${chatSoundEnabled ? 'Sonido de menciones activado' : 'Sonido de menciones silenciado'}">${chatSoundEnabled ? '🔔' : '🔕'}</button>
+          <button type="button" class="dcg-top-btn" onclick="DCG.toggleChatbox()">Cerrar ✕</button>
+        </div>
       </div>
       <div class="dcg-chat-messages" id="dcg-chat-messages">
         <div style="text-align:center;color:#71717a;padding:16px;">Cargando mensajes...</div>
@@ -534,13 +593,25 @@ window.DCG = (function() {
         inp.value = '';
         inp.disabled = true;
         try {
-          await sb.from('chat_messages').insert({
+          const { data: inserted, error } = await sb.from('chat_messages').insert({
             user_id: currentUser.id,
             username: currentProfile.username,
             avatar_url: currentProfile.avatar_url || '',
             role: currentProfile.role || 'user',
             body: text
-          });
+          }).select().single();
+
+          if (error) {
+            alert('No se pudo enviar el mensaje: ' + error.message);
+            inp.value = text;
+            return;
+          }
+
+          if (inserted && !chatMessages.some(m => m.id === inserted.id)) {
+            chatMessages.push(inserted);
+            renderChatMessages();
+          }
+
           const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
           sb.from('chat_messages').delete().lt('created_at', cutoff).then(() => {});
         } finally {
@@ -552,7 +623,6 @@ window.DCG = (function() {
 
     return panel;
   }
-
   function formatChatHour(iso) {
     const d = new Date(iso);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -571,10 +641,9 @@ window.DCG = (function() {
     }
 
     const isStaff = currentProfile && (currentProfile.role === 'admin' || currentProfile.role === 'mod');
-    const myNick = currentProfile?.username || '';
 
     box.innerHTML = chatMessages.map(m => {
-      const isMention = myNick && new RegExp(`@${myNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zA-Z0-9_.-])`, 'i').test(m.body || '');
+      const isMention = isMentionForMe(m.body);
       const roleBadge = m.role === 'admin'
         ? '<span class="dcg-chat-role" style="background:#dc2626;">ADMIN</span>'
         : (m.role === 'mod'
@@ -601,10 +670,48 @@ window.DCG = (function() {
     box.scrollTop = box.scrollHeight;
   }
 
+  function handleIncomingChatMsg(msg) {
+    if (!msg || chatMessages.some(m => m.id === msg.id)) return;
+    chatMessages.push(msg);
+    renderChatMessages();
+    const isFromOther = !currentUser || msg.user_id !== currentUser.id;
+    if (isFromOther) {
+      if (isMentionForMe(msg.body)) playMentionChime();
+      if (!chatOpen) {
+        chatUnread++;
+        renderTopbar();
+      }
+    }
+  }
+
+  async function fetchRecentChatMessages() {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await sb
+      .from('chat_messages')
+      .select('*')
+      .gte('created_at', cutoff)
+      .order('created_at', { ascending: true })
+      .limit(100);
+
+    if (Array.isArray(data)) {
+      const prevIds = new Set(chatMessages.map(m => m.id));
+      const newOnes = data.filter(m => !prevIds.has(m.id));
+      const deleted = data.length !== (chatMessages.length + newOnes.length);
+      if (newOnes.length || deleted) {
+        chatMessages = data;
+        renderChatMessages();
+        newOnes.forEach(m => {
+          if ((!currentUser || m.user_id !== currentUser.id) && isMentionForMe(m.body)) {
+            playMentionChime();
+          }
+        });
+      }
+    }
+  }
+
   async function initChatbox() {
     ensureChatPanel();
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
     const { data } = await sb
       .from('chat_messages')
       .select('*')
@@ -618,21 +725,17 @@ window.DCG = (function() {
     if (!chatChannel) {
       chatChannel = sb.channel('dcg-public-chat')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
-          const msg = payload.new;
-          if (!chatMessages.some(m => m.id === msg.id)) {
-            chatMessages.push(msg);
-            renderChatMessages();
-            if (!chatOpen && (!currentUser || msg.user_id !== currentUser.id)) {
-              chatUnread++;
-              renderTopbar();
-            }
-          }
+          handleIncomingChatMsg(payload.new);
         })
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, payload => {
           chatMessages = chatMessages.filter(m => m.id !== payload.old.id);
           renderChatMessages();
         })
         .subscribe();
+
+      setInterval(() => {
+        if (chatOpen) fetchRecentChatMessages();
+      }, 8000);
     }
   }
 
@@ -656,7 +759,7 @@ window.DCG = (function() {
     if (!chatOpen) toggleChatbox();
     const inp = document.getElementById('dcg-chat-input');
     if (inp) {
-      inp.value = `${inp.value ? inp.value + ' ' : ''}@${nick} `;
+      inp.value = (inp.value ? inp.value + ' ' : '') + '@' + nick + ' ';
       inp.focus();
     }
   }
@@ -995,6 +1098,8 @@ window.DCG = (function() {
     dismissNotif,
     dismissAllNotifs,
     toggleChatbox,
+    toggleChatSound,
+    insertChatEmoji,
     mentionInChat,
     deleteChatMsg,
     hideLoader,
