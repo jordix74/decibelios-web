@@ -173,6 +173,8 @@
             </div>
           </div>
         `;
+        document.body.dataset.dcgLoaded = '1';
+        DCG.hideLoader();
         return;
       }
 
@@ -181,6 +183,8 @@
         const { data: prof } = await sb.from('profiles').select('*').ilike('username', targetName).maybeSingle();
         if (!prof) {
           mount.innerHTML = '<div style="padding:24px;text-align:center;color:#dc2626;font-weight:700;">Usuario no encontrado.</div>';
+          document.body.dataset.dcgLoaded = '1';
+          DCG.hideLoader();
           return;
         }
                 document.title = `Perfil de ${prof.username} — DECIBELIOS`;
@@ -296,10 +300,13 @@
         `;
       }
  else if (view === 'admin') {
-        if (!profile || (profile.role !== 'admin' && profile.role !== 'mod')) {
+          if (!profile || (profile.role !== 'admin' && profile.role !== 'mod')) {
           mount.innerHTML = '<div style="padding:30px;text-align:center;color:#dc2626;font-weight:800;">⛔ Acceso exclusivo para Administración y Moderación.</div>';
+          document.body.dataset.dcgLoaded = '1';
+          DCG.hideLoader();
           return;
         }
+
         document.title = 'Panel de Administración — DECIBELIOS';
 
         const [{ data: users }, { data: recentComms }] = await Promise.all([
@@ -431,6 +438,8 @@
         `;
       }
 
+      document.body.dataset.dcgLoaded = '1';
+      DCG.hideLoader();
     })();
   </script>
 </body>
