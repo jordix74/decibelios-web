@@ -367,11 +367,14 @@ window.DCG = (function() {
     return { user: currentUser, profile: currentProfile };
   }
 
-  function hideLoader() {
+   function hideLoader() {
     const ld = document.getElementById('dcg-page-loader');
-    if (ld) {
-      ld.classList.add('hidden');
-      setTimeout(() => ld.remove(), 400);
+    if (ld && !ld.dataset.hiding) {
+      ld.dataset.hiding = '1';
+      setTimeout(() => {
+        ld.classList.add('hidden');
+        setTimeout(() => ld.remove(), 700);
+      }, 350);
     }
   }
 
