@@ -1582,7 +1582,15 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   border-bottom: 1px solid #3f3f46;
+}
+
+.dcg-chat-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .dcg-chat-subinfo {
@@ -1593,7 +1601,7 @@ footer {
 }
 
 .dcg-chat-messages {
-  height: 210px;
+  height: 215px;
   overflow-y: auto;
   padding: 8px 12px;
   background: #fafafa;
@@ -1683,6 +1691,34 @@ footer {
   color: #dc2626;
 }
 
+/* BARRA DE EMOTICONOS RÁPIDOS */
+.dcg-chat-emojis {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 4px 10px;
+  background: #e4e4e7;
+  border-top: 1px solid #d4d4d8;
+}
+
+.dcg-emoji-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.1s;
+}
+
+.dcg-emoji-btn:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+  transform: scale(1.12);
+}
+
 .dcg-chat-form {
   display: flex;
   gap: 6px;
@@ -1693,7 +1729,8 @@ footer {
 
 .dcg-chat-input {
   flex: 1;
-  height: 29px;
+  min-width: 0;
+  height: 30px;
   padding: 0 10px;
   border: 1px solid #a1a1aa;
   border-radius: 3px;
@@ -1707,7 +1744,7 @@ footer {
 }
 
 .dcg-chat-send {
-  height: 29px;
+  height: 30px;
   padding: 0 14px;
   background: #dc2626;
   border: 1px solid #991b1b;
@@ -1717,6 +1754,7 @@ footer {
   font-weight: 800;
   text-transform: uppercase;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .dcg-chat-send:hover {
@@ -1728,6 +1766,42 @@ footer {
   border-color: #fca5a5;
   color: #ffffff;
 }
+
+/* AJUSTE MÓVIL DEL CHATBOX */
+@media (max-width: 768px) {
+  .dcg-chat-panel {
+    width: calc(100% - 12px);
+    margin: 14px auto 4px auto;
+  }
+
+  .dcg-chat-subinfo {
+    display: none;
+  }
+
+  .dcg-chat-messages {
+    height: 175px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .dcg-chat-emojis {
+    padding: 4px 8px;
+    gap: 4px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .dcg-emoji-btn {
+    padding: 2px 7px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .dcg-chat-form {
+    padding: 6px 8px;
+  }
+}
+
 
 
 
