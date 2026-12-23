@@ -10,6 +10,10 @@ window.DCG = (function() {
   let unreadPMs = 0;
   let notificationsList = [];
   let unreadNotifsCount = 0;
+  let chatMessages = [];
+  let chatUnread = 0;
+  let chatOpen = localStorage.getItem('dcg_chat_open') === '1';
+  let chatChannel = null;
 
   async function loadNotifications() {
     if (!currentUser) return;
@@ -79,7 +83,6 @@ window.DCG = (function() {
           });
         });
       }
-
       if (commIds.length) {
         const { data: cLikes } = await sb.from('comment_likes')
           .select('id, comment_id, user_id, profiles:user_id(username, avatar_url)')
@@ -105,7 +108,6 @@ window.DCG = (function() {
         });
       }
 
-      // 2. Aviso de nuevos registros (solo para Admin)
       if (currentProfile && currentProfile.role === 'admin') {
         const { data: newUsers } = await sb.from('profiles')
           .select('id, username, avatar_url, created_at')
@@ -129,7 +131,6 @@ window.DCG = (function() {
         });
       }
 
-      // 4. Notificaciones cuando mencionan @tu_nick en cualquier comentario
       if (currentProfile && currentProfile.username) {
         const myNick = currentProfile.username;
         const { data: mentionComms } = await sb.from('comments')
@@ -158,11 +159,9 @@ window.DCG = (function() {
         });
       }
 
-       
       const visibleItems = items.filter(i => !delSet.has(i.key));
       visibleItems.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
       notificationsList = visibleItems.slice(0, 20);
-
       unreadNotifsCount = notificationsList.filter(i => i.unread).length;
     } catch (e) {}
   }
@@ -170,10 +169,7 @@ window.DCG = (function() {
   function toggleNotifDropdown(ev) {
     if (ev) ev.stopPropagation();
     let box = document.getElementById('dcg-notif-dropdown');
-    if (box) {
-      box.remove();
-      return;
-    }
+    if (box) { box.remove(); return; }
 
     if (currentUser && notificationsList.length) {
       try {
@@ -191,7 +187,7 @@ window.DCG = (function() {
     box.id = 'dcg-notif-dropdown';
     box.style.cssText = 'position:fixed;top:44px;right:16px;width:345px;max-width:92vw;background:#ffffff;border:1px solid #d4d4d8;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.22);z-index:99999;overflow:hidden;color:#18181b;font-size:12px;';
 
-        const rowsHtml = notificationsList.length
+    const rowsHtml = notificationsList.length
       ? notificationsList.map(n => {
           const avHtml = n.avatarUrl
             ? `<img src="${esc(n.avatarUrl)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;">`
@@ -226,7 +222,6 @@ window.DCG = (function() {
     `;
 
     document.body.appendChild(box);
-
     setTimeout(() => {
       document.addEventListener('click', function closeDrop(e) {
         const el = document.getElementById('dcg-notif-dropdown');
@@ -237,7 +232,6 @@ window.DCG = (function() {
       });
     }, 10);
   }
-
   function dismissNotif(ev, key) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     if (!currentUser) return;
@@ -270,7 +264,6 @@ window.DCG = (function() {
     }
   }
 
-   
   function esc(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -351,12 +344,10 @@ window.DCG = (function() {
     throw new Error('Acceso bloqueado');
   }
 
-   
-    async function initSession() {
+  async function initSession() {
     const { data } = await sb.auth.getSession();
     currentUser = data?.session?.user || null;
 
-    // 1. Comprobar IP en Supabase y registrar última IP del usuario
     let ipCheck = { banned: false };
     try {
       const { data: rpcRes } = await sb.rpc('dcg_check_and_log_ip', {
@@ -365,7 +356,6 @@ window.DCG = (function() {
       if (rpcRes) ipCheck = rpcRes;
     } catch (e) {}
 
-    // Si su IP está baneada (o tenía marca local y no ha cambiado de IP/VPN)
     if (ipCheck.banned) {
       if (currentUser) await sb.auth.signOut();
       activarPantallaBan('Tu dirección IP ha sido expulsada permanentemente de DECIBELIOS.');
@@ -396,14 +386,14 @@ window.DCG = (function() {
         .eq('receiver_id', currentUser.id)
         .eq('is_read', false);
       unreadPMs = count || 0;
-        loadNotifications().then(() => renderTopbar());
+      loadNotifications().then(() => renderTopbar());
     }
     renderTopbar();
+    initChatbox();
 
     return { user: currentUser, profile: currentProfile };
   }
-
-   function hideLoader() {
+  function hideLoader() {
     const ld = document.getElementById('dcg-page-loader');
     if (ld && !ld.dataset.hiding) {
       ld.dataset.hiding = '1';
@@ -414,7 +404,7 @@ window.DCG = (function() {
     }
   }
 
-   function renderShell(activePage) {
+  function renderShell(activePage) {
     const path = window.location.pathname.toLowerCase();
     const isHomeOrDisco = path.endsWith('index.html') || path.endsWith('disco.html') || path.endsWith('/');
 
@@ -423,12 +413,10 @@ window.DCG = (function() {
       ld.id = 'dcg-page-loader';
       ld.innerHTML = '<div class="dcg-vinyl-spinner"></div><div style="color:#ffffff;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;">DECIBELIOS</div>';
       document.body.appendChild(ld);
-      // Seguridad: quitar cortinilla automáticamente tras 1.8s máximo
       setTimeout(hideLoader, 1800);
     }
 
     if (!document.getElementById('dcg-topbar')) {
-
       const top = document.createElement('div');
       top.id = 'dcg-topbar';
       top.className = 'dcg-topbar';
@@ -448,29 +436,28 @@ window.DCG = (function() {
             <span id="dcg-radio-label">SINTONÍA</span>
           </button>
         </header>
-      <nav class="decibelios-nav">
-        <button type="button" class="dcg-menu-toggle" onclick="this.parentElement.classList.toggle('open')" aria-label="Abrir menú">
-          ☰ MENÚ
-        </button>
-        <div class="decibelios-nav-links">
-          <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
-          <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
-          <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
-          <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
-          <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
-        </div>
-        <div class="dcg-nav-actions" style="display:flex;align-items:center;gap:8px;margin-left:auto;">
-          <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
-          <div id="dcg-total-counter" style="color:#18181b;font-size:13px;font-weight:800;padding:4px 11px;margin-right:8px;background:#f8fafc;border:1px solid #d4d4d8;border-radius:4px;display:none;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #ffffff;">📊 Total Discos: <span style="color:#dc2626;font-weight:900;">0</span></div>
-        </div>
-      </nav>
-
+        <nav class="decibelios-nav">
+          <button type="button" class="dcg-menu-toggle" onclick="this.parentElement.classList.toggle('open')" aria-label="Abrir menú">
+            ☰ MENÚ
+          </button>
+          <div class="decibelios-nav-links">
+            <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
+            <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
+            <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
+            <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
+            <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
+          </div>
+          <div class="dcg-nav-actions" style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+            <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
+            <div id="dcg-total-counter" style="color:#18181b;font-size:13px;font-weight:800;padding:4px 11px;margin-right:8px;background:#f8fafc;border:1px solid #d4d4d8;border-radius:4px;display:none;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #ffffff;">📊 Total Discos: <span style="color:#dc2626;font-weight:900;">0</span></div>
+          </div>
+        </nav>
       `;
       iniciarDestellosCabecera();
       iniciarSintoniaRadio();
     }
 
-        if (!document.getElementById('dcg-footer-box')) {
+    if (!document.getElementById('dcg-footer-box')) {
       const ft = document.createElement('footer');
       ft.id = 'dcg-footer-box';
       ft.className = 'dcg-footer';
@@ -495,7 +482,190 @@ window.DCG = (function() {
       }, { passive: true });
     }
   }
+  /* =========================================================
+     CHATBOX EN TIEMPO REAL (24 HORAS)
+     ========================================================= */
+  function ensureChatPanel() {
+    let panel = document.getElementById('dcg-chat-panel');
+    if (panel) return panel;
 
+    panel = document.createElement('section');
+    panel.id = 'dcg-chat-panel';
+    panel.className = 'dcg-chat-panel' + (chatOpen ? ' open' : '');
+
+    const inputHtml = (currentUser && currentProfile)
+      ? `
+        <form class="dcg-chat-form" id="dcg-chat-form">
+          <input type="text" id="dcg-chat-input" class="dcg-chat-input" maxlength="350" placeholder="Escribe un mensaje en el chatbox... (usa @nick para mencionar)" autocomplete="off" required>
+          <button type="submit" class="dcg-chat-send">Enviar</button>
+        </form>
+      `
+      : `
+        <div class="dcg-chat-form" style="justify-content:center;align-items:center;font-size:11.5px;color:#52525b;">
+          <span>Debes <a href="#" onclick="event.preventDefault();DCG.openAuthModal('login')" style="color:#dc2626;font-weight:800;">iniciar sesión</a> para escribir en el chatbox.</span>
+        </div>
+      `;
+
+    panel.innerHTML = `
+      <div class="dcg-chat-head">
+        <span>💬 Chatbox de la Comunidad <span class="dcg-chat-subinfo">• Mensajes efímeros (se borran a las 24h)</span></span>
+        <button type="button" class="dcg-top-btn" onclick="DCG.toggleChatbox()">Cerrar ✕</button>
+      </div>
+      <div class="dcg-chat-messages" id="dcg-chat-messages">
+        <div style="text-align:center;color:#71717a;padding:16px;">Cargando mensajes...</div>
+      </div>
+      ${inputHtml}
+    `;
+
+    const topbar = document.getElementById('dcg-topbar');
+    if (topbar && topbar.nextSibling) {
+      topbar.parentNode.insertBefore(panel, topbar.nextSibling);
+    } else {
+      document.body.prepend(panel);
+    }
+
+    const form = document.getElementById('dcg-chat-form');
+    if (form) {
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('dcg-chat-input');
+        const text = inp.value.trim();
+        if (!text || !currentUser || !currentProfile) return;
+        inp.value = '';
+        inp.disabled = true;
+        try {
+          await sb.from('chat_messages').insert({
+            user_id: currentUser.id,
+            username: currentProfile.username,
+            avatar_url: currentProfile.avatar_url || '',
+            role: currentProfile.role || 'user',
+            body: text
+          });
+          const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+          sb.from('chat_messages').delete().lt('created_at', cutoff).then(() => {});
+        } finally {
+          inp.disabled = false;
+          inp.focus();
+        }
+      };
+    }
+
+    return panel;
+  }
+
+  function formatChatHour(iso) {
+    const d = new Date(iso);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function renderChatMessages() {
+    const box = document.getElementById('dcg-chat-messages');
+    if (!box) return;
+
+    const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+    chatMessages = chatMessages.filter(m => new Date(m.created_at).getTime() >= cutoffMs);
+
+    if (!chatMessages.length) {
+      box.innerHTML = '<div style="text-align:center;color:#71717a;padding:18px;">No hay mensajes en las últimas 24 horas. ¡Rompe el hielo!</div>';
+      return;
+    }
+
+    const isStaff = currentProfile && (currentProfile.role === 'admin' || currentProfile.role === 'mod');
+    const myNick = currentProfile?.username || '';
+
+    box.innerHTML = chatMessages.map(m => {
+      const isMention = myNick && new RegExp(`@${myNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zA-Z0-9_.-])`, 'i').test(m.body || '');
+      const roleBadge = m.role === 'admin'
+        ? '<span class="dcg-chat-role" style="background:#dc2626;">ADMIN</span>'
+        : (m.role === 'mod'
+          ? '<span class="dcg-chat-role" style="background:#1e3a8a;">MOD</span>'
+          : (m.role === 'colaborador' ? '<span class="dcg-chat-role" style="background:#047857;">COLAB</span>' : ''));
+      const avImg = m.avatar_url ? `<img src="${esc(m.avatar_url)}" class="dcg-chat-av" alt="">` : '';
+      const canDel = isStaff || (currentUser && m.user_id === currentUser.id);
+      const formattedBody = esc(m.body).replace(/@([a-zA-Z0-9_.-]+)/g, '<strong style="color:#dc2626;">@$1</strong>');
+
+      return `
+        <div class="dcg-chat-row ${isMention ? 'mention-me' : ''}" data-chat-id="${m.id}">
+          <div class="dcg-chat-left">
+            <span class="dcg-chat-time">[${formatChatHour(m.created_at)}]</span>
+            ${avImg}
+            <span class="dcg-chat-nick" onclick="DCG.mentionInChat('${esc(m.username)}')" title="Mencionar a ${esc(m.username)}">${esc(m.username)}</span>
+            ${roleBadge}:
+            <span class="dcg-chat-text">${formattedBody}</span>
+          </div>
+          ${canDel ? `<button type="button" class="dcg-chat-del" onclick="DCG.deleteChatMsg(${m.id})" title="Borrar mensaje">✕</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function initChatbox() {
+    ensureChatPanel();
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const { data } = await sb
+      .from('chat_messages')
+      .select('*')
+      .gte('created_at', cutoff)
+      .order('created_at', { ascending: true })
+      .limit(100);
+
+    chatMessages = data || [];
+    renderChatMessages();
+
+    if (!chatChannel) {
+      chatChannel = sb.channel('dcg-public-chat')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+          const msg = payload.new;
+          if (!chatMessages.some(m => m.id === msg.id)) {
+            chatMessages.push(msg);
+            renderChatMessages();
+            if (!chatOpen && (!currentUser || msg.user_id !== currentUser.id)) {
+              chatUnread++;
+              renderTopbar();
+            }
+          }
+        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, payload => {
+          chatMessages = chatMessages.filter(m => m.id !== payload.old.id);
+          renderChatMessages();
+        })
+        .subscribe();
+    }
+  }
+
+  function toggleChatbox() {
+    const panel = ensureChatPanel();
+    chatOpen = !chatOpen;
+    localStorage.setItem('dcg_chat_open', chatOpen ? '1' : '0');
+    panel.classList.toggle('open', chatOpen);
+    if (chatOpen) {
+      chatUnread = 0;
+      renderTopbar();
+      renderChatMessages();
+      const inp = document.getElementById('dcg-chat-input');
+      if (inp) inp.focus();
+    } else {
+      renderTopbar();
+    }
+  }
+
+  function mentionInChat(nick) {
+    if (!chatOpen) toggleChatbox();
+    const inp = document.getElementById('dcg-chat-input');
+    if (inp) {
+      inp.value = `${inp.value ? inp.value + ' ' : ''}@${nick} `;
+      inp.focus();
+    }
+  }
+
+  async function deleteChatMsg(id) {
+    await sb.from('chat_messages').delete().eq('id', id);
+    chatMessages = chatMessages.filter(m => m.id !== id);
+    renderChatMessages();
+  }
   function renderTopbar() {
     let top = document.getElementById('dcg-topbar');
     if (!top) {
@@ -505,15 +675,21 @@ window.DCG = (function() {
       document.body.prepend(top);
     }
 
-
     if (currentUser) {
       sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
     }
+
+    const chatBtnHtml = `
+      <button type="button" class="dcg-top-btn ${chatOpen ? 'chat-active' : ''}" onclick="DCG.toggleChatbox()" title="Abrir o cerrar el Chatbox">
+        💬 Chatbox ${chatUnread > 0 ? `<span class="dcg-badge-count">${chatUnread}</span>` : ''}
+      </button>
+    `;
 
     if (!currentUser || !currentProfile) {
       top.innerHTML = `
         <div class="dcg-topbar-left">
           <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
+          ${chatBtnHtml}
         </div>
         <div class="dcg-topbar-right">
           <button type="button" class="dcg-top-btn" onclick="DCG.openAuthModal('login')">Iniciar Sesión</button>
@@ -534,7 +710,6 @@ window.DCG = (function() {
         ? `<a href="paginas.html?v=admin" class="dcg-top-btn" style="background:#7f1d1d;border-color:#dc2626;color:#fff;">🛡️ Admin</a>`
         : '';
 
-
       top.innerHTML = `
         <div class="dcg-topbar-left">
           <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
@@ -543,8 +718,9 @@ window.DCG = (function() {
             <span>${esc(currentProfile.username)}</span>
             ${badgeRole}
           </a>
+          ${chatBtnHtml}
         </div>
-               <div class="dcg-topbar-right">
+        <div class="dcg-topbar-right">
           <button type="button" class="dcg-top-btn" onclick="DCG.toggleNotifDropdown(event)" title="Notificaciones">
             🔔 ${unreadNotifsCount > 0 ? `<span class="dcg-badge-count" id="dcg-notif-badge">${unreadNotifsCount}</span>` : ''}
           </button>
@@ -552,13 +728,13 @@ window.DCG = (function() {
             ✉️ Mensajes ${unreadPMs > 0 ? `<span class="dcg-badge-count">${unreadPMs}</span>` : ''}
           </button>
           ${staffBtn}
-
           <a href="publicar.html" class="dcg-top-btn red">+ Subir Disco</a>
           <button type="button" class="dcg-top-btn" onclick="DCG.logout()">Salir</button>
         </div>
       `;
     }
   }
+
   function iniciarDestellosCabecera() {
     const box = document.getElementById('dcg-snow-box');
     if (!box || box.dataset.ready) return;
@@ -650,50 +826,38 @@ window.DCG = (function() {
       const email = document.getElementById('dcg-auth-email').value.trim();
       const password = document.getElementById('dcg-auth-pass').value;
 
-                  if (isReg) {
+      if (isReg) {
         const username = document.getElementById('dcg-auth-user').value.trim();
-
-        // 1. Prohibir espacios y caracteres raros (solo letras sin tilde, números, guion, guion bajo y punto)
         if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
           errBox.textContent = 'El nick no puede tener espacios, tildes ni caracteres raros (solo letras, números, _ , - o .).';
           return;
         }
-
-        // 2. Prohibir nicks compuestos solo por números (ej: 12548)
         if (/^\d+$/.test(username)) {
           errBox.textContent = 'El nick no puede estar compuesto únicamente por números.';
           return;
         }
-
-        // 3. Prohibir nicks escritos todo en MAYÚSCULAS (ej: ALFREDO)
         if (/[A-Z]/.test(username) && !/[a-z]/.test(username)) {
           errBox.textContent = 'No se permiten nicks escritos completamente en MAYÚSCULAS (ej: usa Alfredo o alfredo).';
           return;
         }
-
-        // 4. Comprobar que el nick no exista ya en la comunidad
         const { data: existingUser } = await sb.from('profiles').select('id').ilike('username', username).maybeSingle();
         if (existingUser) {
           errBox.textContent = 'Ese nombre de usuario ya está en uso. Elige otro.';
           return;
         }
-
         const { error } = await sb.auth.signUp({
           email,
           password,
           options: { data: { username } }
         });
         if (error) { errBox.textContent = error.message; return; }
-      }
- 
-      else {
+      } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) { errBox.textContent = 'Correo o contraseña incorrectos.'; return; }
       }
       window.location.reload();
     };
   }
-
   async function logout() {
     await sb.auth.signOut();
     window.location.reload();
@@ -736,11 +900,10 @@ window.DCG = (function() {
       <form id="dcg-pm-form" style="background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:12px;">
         <div style="font-weight:800;font-size:11.5px;margin-bottom:8px;text-transform:uppercase;">Enviar nuevo mensaje</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-      <input type="text" id="dcg-pm-to" placeholder="Usuario destino" value="${esc(toUsername)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
+          <input type="text" id="dcg-pm-to" placeholder="Usuario destino" value="${esc(toUsername)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
           <input type="text" id="dcg-pm-subj" placeholder="Asunto" value="${esc(defaultSubject)}" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;">
         </div>
         <textarea id="dcg-pm-body" rows="3" placeholder="Escribe tu mensaje..." required style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;margin-bottom:8px;">${esc(defaultBody)}</textarea>
-
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span id="dcg-pm-status" style="font-size:11.5px;font-weight:700;color:#dc2626;"></span>
           <button type="submit" class="dcg-dl-unlocked" style="padding:6px 14px;">Enviar MP</button>
@@ -798,7 +961,7 @@ window.DCG = (function() {
     if (m) {
       const owner = m[1], repo = m[2], branch = m[3];
       const folderPath = decodeURIComponent(m[4].replace(/\/+$/, ''));
-            const SL = String.fromCharCode(47);
+      const SL = String.fromCharCode(47);
       const apiHost = 'https:' + SL + SL + 'api.' + 'github' + '.com' + SL + 'repos' + SL;
       const apiUrl = `${apiHost}${owner}/${repo}/contents/${folderPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
       try {
@@ -831,6 +994,9 @@ window.DCG = (function() {
     toggleNotifDropdown,
     dismissNotif,
     dismissAllNotifs,
+    toggleChatbox,
+    mentionInChat,
+    deleteChatMsg,
     hideLoader,
     uploadOptimizedImage,
     resolverMuestrasMP3,
@@ -848,4 +1014,3 @@ const _dcgFooterTimer = setInterval(() => {
     clearInterval(_dcgFooterTimer);
   }
 }, 300);
-
