@@ -614,22 +614,28 @@ window.DCG = (function() {
       const email = document.getElementById('dcg-auth-email').value.trim();
       const password = document.getElementById('dcg-auth-pass').value;
 
-            if (isReg) {
+                  if (isReg) {
         const username = document.getElementById('dcg-auth-user').value.trim();
 
-        // 1. Prohibir nicks compuestos solo por números (ej: 12548)
+        // 1. Prohibir espacios y caracteres raros (solo letras sin tilde, números, guion, guion bajo y punto)
+        if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
+          errBox.textContent = 'El nick no puede tener espacios, tildes ni caracteres raros (solo letras, números, _ , - o .).';
+          return;
+        }
+
+        // 2. Prohibir nicks compuestos solo por números (ej: 12548)
         if (/^\d+$/.test(username)) {
           errBox.textContent = 'El nick no puede estar compuesto únicamente por números.';
           return;
         }
 
-        // 2. Prohibir nicks escritos todo en MAYÚSCULAS (ej: ALFREDO)
-        if (/[A-ZÁÉÍÓÚÑÜ]/.test(username) && !/[a-záéíóúñü]/.test(username)) {
+        // 3. Prohibir nicks escritos todo en MAYÚSCULAS (ej: ALFREDO)
+        if (/[A-Z]/.test(username) && !/[a-z]/.test(username)) {
           errBox.textContent = 'No se permiten nicks escritos completamente en MAYÚSCULAS (ej: usa Alfredo o alfredo).';
           return;
         }
 
-        // 3. Comprobar que el nick no exista ya en la comunidad
+        // 4. Comprobar que el nick no exista ya en la comunidad
         const { data: existingUser } = await sb.from('profiles').select('id').ilike('username', username).maybeSingle();
         if (existingUser) {
           errBox.textContent = 'Ese nombre de usuario ya está en uso. Elige otro.';
@@ -642,7 +648,8 @@ window.DCG = (function() {
           options: { data: { username } }
         });
         if (error) { errBox.textContent = error.message; return; }
-      } 
+      }
+ 
       else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) { errBox.textContent = 'Correo o contraseña incorrectos.'; return; }
