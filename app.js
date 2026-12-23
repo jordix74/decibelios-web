@@ -408,6 +408,7 @@ window.DCG = (function() {
   function renderShell(activePage) {
     const path = window.location.pathname.toLowerCase();
     const isHomeOrDisco = path.endsWith('index.html') || path.endsWith('disco.html') || path.endsWith('/');
+    const isMainPage = path.endsWith('index.html') || path.endsWith('/') || path === '';
 
     if (isHomeOrDisco && !document.getElementById('dcg-page-loader') && !document.body.dataset.dcgLoaded) {
       const ld = document.createElement('div');
@@ -424,6 +425,12 @@ window.DCG = (function() {
       document.body.prepend(top);
     }
 
+    const eqHtml = isMainPage
+      ? `<button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Sintonía Decibelios (clic para pausar/activar)">
+           <span class="dcg-eq"><span></span><span></span><span></span><span></span></span>
+         </button>`
+      : '';
+
     const host = document.getElementById('dcg-shell-header');
     if (host) {
       host.innerHTML = `
@@ -432,10 +439,6 @@ window.DCG = (function() {
           <a href="index.html" class="dcg-logo-center">
             <img src="https://i.servimg.com/u/f95/20/56/28/23/decibe10.png" alt="DECIBELIOS" class="dcg-logo-img">
           </a>
-          <button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar sintonía de Decibelios">
-            <span class="dcg-eq"><span></span><span></span><span></span></span>
-            <span id="dcg-radio-label">SINTONÍA</span>
-          </button>
         </header>
         <nav class="decibelios-nav">
           <button type="button" class="dcg-menu-toggle" onclick="this.parentElement.classList.toggle('open')" aria-label="Abrir menú">
@@ -449,6 +452,7 @@ window.DCG = (function() {
             <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
           </div>
           <div class="dcg-nav-actions" style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+            ${eqHtml}
             <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
             <div id="dcg-total-counter" style="color:#18181b;font-size:13px;font-weight:800;padding:4px 11px;margin-right:8px;background:#f8fafc;border:1px solid #d4d4d8;border-radius:4px;display:none;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #ffffff;">📊 Total Discos: <span style="color:#dc2626;font-weight:900;">0</span></div>
           </div>
@@ -535,7 +539,7 @@ window.DCG = (function() {
     inp.setSelectionRange(pos, pos);
   }
 
-    function ensureChatPanel() {
+  function ensureChatPanel() {
     let panel = document.getElementById('dcg-chat-panel');
     if (panel) return panel;
 
@@ -591,7 +595,6 @@ window.DCG = (function() {
         const text = inp.value.trim();
         if (!text || !currentUser || !currentProfile) return;
 
-        // Comando /clear exclusivo para Admin/Mod
         if (text.toLowerCase() === '/clear') {
           const isStaff = currentProfile.role === 'admin' || currentProfile.role === 'mod';
           if (!isStaff) {
@@ -650,31 +653,26 @@ window.DCG = (function() {
 
     return panel;
   }
-
   function formatChatHour(iso) {
     const d = new Date(iso);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
-    function formatChatBody(raw) {
+  function formatChatBody(raw) {
     let txt = esc(raw);
 
-    // 1. URLs completas o relativas de fichas de disco (ej: https://.../disco.html?id=87)
     txt = txt.replace(/(?:https?:\/\/[^\s<]+)?disco\.html\?id=(\d+)(?:[^\s<]*)?/gi, (_, id) => {
       return `<a href="disco.html?id=${id}" class="dcg-chat-disco-link" title="Abrir ficha del disco #${id}">💿 Ver Disco #${id}</a>`;
     });
 
-    // 2. Otras URLs externas (YouTube, Discogs, etc.)
     txt = txt.replace(/(^|\s)(https?:\/\/[^\s<]+)/gi, (_, pre, url) => {
       return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline;font-weight:700;">${url}</a>`;
     });
 
-    // 3. Referencias rápidas por ID de catálogo (ej: #87)
     txt = txt.replace(/(^|\s)#(\d{1,6})(?![a-zA-Z0-9_])/g, (_, pre, id) => {
       return `${pre}<a href="disco.html?id=${id}" class="dcg-chat-disco-link" title="Abrir ficha del disco #${id}">💿 Disco #${id}</a>`;
     });
 
-    // 4. Menciones @nick
     txt = txt.replace(/@([a-zA-Z0-9_.-]+)/g, '<strong style="color:#dc2626;">@$1</strong>');
 
     return txt;
@@ -721,7 +719,6 @@ window.DCG = (function() {
 
     box.scrollTop = box.scrollHeight;
   }
-
 
   function handleIncomingChatMsg(msg) {
     if (!msg || chatMessages.some(m => m.id === msg.id)) return;
@@ -924,25 +921,44 @@ window.DCG = (function() {
 
   function iniciarSintoniaRadio() {
     const btn = document.getElementById('dcg-btn-intro-audio');
-    const lbl = document.getElementById('dcg-radio-label');
     if (!btn || btn.dataset.bound || !cfg.SINTONIA_INTRO) return;
     btn.dataset.bound = '1';
+
     const audio = new Audio(cfg.SINTONIA_INTRO);
     audio.loop = true;
-    btn.addEventListener('click', () => {
+    let userPaused = false;
+
+    const setPlayingUI = (on) => {
+      btn.classList.toggle('playing', on);
+      btn.title = on ? 'Sintonía sonando (clic para silenciar)' : 'Sintonía pausada (clic para activar)';
+    };
+
+    const tryPlay = () => {
+      if (userPaused || !audio.paused) return;
+      audio.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+    };
+
+    tryPlay();
+
+    const unlockOnce = (e) => {
+      if (e.target.closest('#dcg-btn-intro-audio')) return;
+      tryPlay();
+      document.removeEventListener('click', unlockOnce);
+    };
+    document.addEventListener('click', unlockOnce);
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (audio.paused) {
-        audio.play().then(() => {
-          btn.classList.add('playing');
-          if (lbl) lbl.textContent = 'SONANDO...';
-        }).catch(() => {});
+        userPaused = false;
+        audio.play().then(() => setPlayingUI(true)).catch(() => {});
       } else {
+        userPaused = true;
         audio.pause();
-        btn.classList.remove('playing');
-        if (lbl) lbl.textContent = 'SINTONÍA';
+        setPlayingUI(false);
       }
     });
   }
-
   function openAuthModal(mode = 'login') {
     let ov = document.getElementById('dcg-auth-modal');
     if (!ov) {
@@ -1014,6 +1030,7 @@ window.DCG = (function() {
       window.location.reload();
     };
   }
+
   async function logout() {
     await sb.auth.signOut();
     window.location.reload();
@@ -1083,7 +1100,6 @@ window.DCG = (function() {
       openPMModal();
     };
   }
-
   async function uploadOptimizedImage(file, folder = 'covers', maxSide = 800) {
     if (!currentUser) throw new Error('Inicia sesión para subir imágenes.');
     const bitmap = await createImageBitmap(file);
