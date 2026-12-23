@@ -407,8 +407,9 @@ window.DCG = (function() {
 
   function renderShell(activePage) {
     const path = window.location.pathname.toLowerCase();
-    const isHomeOrDisco = path.endsWith('index.html') || path.endsWith('disco.html') || path.endsWith('/');
+    const isHomeOrDisco = path.endsWith('index.html') || path.endsWith('disco.html') || path.endsWith('publicar.html') || path.endsWith('/');
     const isMainPage = path.endsWith('index.html') || path.endsWith('/') || path === '';
+
 
     if (isHomeOrDisco && !document.getElementById('dcg-page-loader') && !document.body.dataset.dcgLoaded) {
       const ld = document.createElement('div');
