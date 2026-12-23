@@ -367,8 +367,26 @@ window.DCG = (function() {
     return { user: currentUser, profile: currentProfile };
   }
 
+  function hideLoader() {
+    const ld = document.getElementById('dcg-page-loader');
+    if (ld) {
+      ld.classList.add('hidden');
+      setTimeout(() => ld.remove(), 400);
+    }
+  }
+
   function renderShell(activePage) {
+    if (!document.getElementById('dcg-page-loader') && !document.body.dataset.dcgLoaded) {
+      const ld = document.createElement('div');
+      ld.id = 'dcg-page-loader';
+      ld.innerHTML = '<div class="dcg-vinyl-spinner"></div><div style="color:#ffffff;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;">DECIBELIOS</div>';
+      document.body.appendChild(ld);
+      // Seguridad: quitar cortinilla automáticamente tras 1.8s máximo
+      setTimeout(hideLoader, 1800);
+    }
+
     if (!document.getElementById('dcg-topbar')) {
+
       const top = document.createElement('div');
       top.id = 'dcg-topbar';
       top.className = 'dcg-topbar';
@@ -743,6 +761,7 @@ window.DCG = (function() {
     toggleNotifDropdown,
     dismissNotif,
     dismissAllNotifs,
+    hideLoader,
     uploadOptimizedImage,
     resolverMuestrasMP3,
     getUser: () => currentUser,
