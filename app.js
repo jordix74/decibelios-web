@@ -535,7 +535,7 @@ window.DCG = (function() {
     inp.setSelectionRange(pos, pos);
   }
 
-  function ensureChatPanel() {
+    function ensureChatPanel() {
     let panel = document.getElementById('dcg-chat-panel');
     if (panel) return panel;
 
@@ -552,7 +552,7 @@ window.DCG = (function() {
       ? `
         <div class="dcg-chat-emojis">${emojiBarHtml}</div>
         <form class="dcg-chat-form" id="dcg-chat-form">
-          <input type="text" id="dcg-chat-input" class="dcg-chat-input" maxlength="350" placeholder="Escribe un mensaje en el chatbox... (usa @nick para mencionar)" autocomplete="off" required>
+          <input type="text" id="dcg-chat-input" class="dcg-chat-input" maxlength="350" placeholder="Escribe un mensaje... (usa @nick para mencionar o #ID para enlazar un disco)" autocomplete="off" required>
           <button type="submit" class="dcg-chat-send">Enviar</button>
         </form>
       `
@@ -590,6 +590,33 @@ window.DCG = (function() {
         const inp = document.getElementById('dcg-chat-input');
         const text = inp.value.trim();
         if (!text || !currentUser || !currentProfile) return;
+
+        // Comando /clear exclusivo para Admin/Mod
+        if (text.toLowerCase() === '/clear') {
+          const isStaff = currentProfile.role === 'admin' || currentProfile.role === 'mod';
+          if (!isStaff) {
+            alert('El comando /clear solo está disponible para administradores y moderadores.');
+            inp.value = '';
+            return;
+          }
+          if (!confirm('¿Vaciar todos los mensajes del Chatbox ahora mismo?')) return;
+          inp.value = '';
+          inp.disabled = true;
+          try {
+            const { error } = await sb.from('chat_messages').delete().gt('id', 0);
+            if (error) {
+              alert('No se pudo vaciar el chat: ' + error.message);
+            } else {
+              chatMessages = [];
+              renderChatMessages();
+            }
+          } finally {
+            inp.disabled = false;
+            inp.focus();
+          }
+          return;
+        }
+
         inp.value = '';
         inp.disabled = true;
         try {
@@ -623,9 +650,34 @@ window.DCG = (function() {
 
     return panel;
   }
+
   function formatChatHour(iso) {
     const d = new Date(iso);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+    function formatChatBody(raw) {
+    let txt = esc(raw);
+
+    // 1. URLs completas o relativas de fichas de disco (ej: https://.../disco.html?id=87)
+    txt = txt.replace(/(?:https?:\/\/[^\s<]+)?disco\.html\?id=(\d+)(?:[^\s<]*)?/gi, (_, id) => {
+      return `<a href="disco.html?id=${id}" class="dcg-chat-disco-link" title="Abrir ficha del disco #${id}">💿 Ver Disco #${id}</a>`;
+    });
+
+    // 2. Otras URLs externas (YouTube, Discogs, etc.)
+    txt = txt.replace(/(^|\s)(https?:\/\/[^\s<]+)/gi, (_, pre, url) => {
+      return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline;font-weight:700;">${url}</a>`;
+    });
+
+    // 3. Referencias rápidas por ID de catálogo (ej: #87)
+    txt = txt.replace(/(^|\s)#(\d{1,6})(?![a-zA-Z0-9_])/g, (_, pre, id) => {
+      return `${pre}<a href="disco.html?id=${id}" class="dcg-chat-disco-link" title="Abrir ficha del disco #${id}">💿 Disco #${id}</a>`;
+    });
+
+    // 4. Menciones @nick
+    txt = txt.replace(/@([a-zA-Z0-9_.-]+)/g, '<strong style="color:#dc2626;">@$1</strong>');
+
+    return txt;
   }
 
   function renderChatMessages() {
@@ -651,7 +703,7 @@ window.DCG = (function() {
           : (m.role === 'colaborador' ? '<span class="dcg-chat-role" style="background:#047857;">COLAB</span>' : ''));
       const avImg = m.avatar_url ? `<img src="${esc(m.avatar_url)}" class="dcg-chat-av" alt="">` : '';
       const canDel = isStaff || (currentUser && m.user_id === currentUser.id);
-      const formattedBody = esc(m.body).replace(/@([a-zA-Z0-9_.-]+)/g, '<strong style="color:#dc2626;">@$1</strong>');
+      const formattedBody = formatChatBody(m.body);
 
       return `
         <div class="dcg-chat-row ${isMention ? 'mention-me' : ''}" data-chat-id="${m.id}">
@@ -669,6 +721,7 @@ window.DCG = (function() {
 
     box.scrollTop = box.scrollHeight;
   }
+
 
   function handleIncomingChatMsg(msg) {
     if (!msg || chatMessages.some(m => m.id === msg.id)) return;
