@@ -309,10 +309,12 @@
 
         document.title = 'Panel de Administración — DECIBELIOS';
 
-        const [{ data: users }, { data: recentComms }] = await Promise.all([
+        const [{ data: users }, { data: recentComms }, { data: allDiscos }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: true }),
-          sb.from('comments').select('id, body, created_at, disco_id, profiles:user_id(username), discos:disco_id(artista, titulo)').order('id', { ascending: false }).limit(15)
+          sb.from('comments').select('id, body, created_at, disco_id, profiles:user_id(username), discos:disco_id(artista, titulo)').order('id', { ascending: false }).limit(15),
+          sb.from('discos').select('id, archive_url, tracklist')
         ]);
+
 
         const isAdmin = profile.role === 'admin';
 
@@ -320,9 +322,27 @@
           <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">
             🛡️ PANEL DE ADMINISTRACIÓN Y MODERACIÓN
           </h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px;">
+            <div class="db-mod-card">
+              <div class="db-mod-head">
+                <span>🗄️ SUPABASE STORAGE (IMÁGENES)</span>
+                <span class="db-mod-badge" id="dcg-sb-badge">Calculando...</span>
+              </div>
+              <div id="dcg-sb-storage-box" style="font-size:12px;color:#52525b;">Escaneando carpetas del bucket...</div>
+            </div>
+
+            <div class="db-mod-card">
+              <div class="db-mod-head">
+                <span>🐙 GITHUB REPOS (MUESTRAS MP3)</span>
+                <span class="db-mod-badge" id="dcg-gh-badge">Calculando...</span>
+              </div>
+              <div id="dcg-gh-storage-box" style="font-size:12px;color:#52525b;">Analizando repositorios de audio...</div>
+            </div>
+          </div>
 
           <div class="db-mod-card" style="margin-bottom:16px;">
             <div class="db-mod-head">
+
               <span>GESTIÓN DE MIEMBROS (${(users || []).length})</span>
               <span class="db-mod-badge">Rangos y Baneos</span>
             </div>
@@ -403,12 +423,155 @@
           window.location.reload();
         };
 
-        window.DCGAdminDelComm = async function(commId) {
+        window.DCGAdminDelComm = async function(commId) {   
           if (!confirm('¿Eliminar este comentario definitivamente?')) return;
           const { error } = await sb.from('comments').delete().eq('id', commId);
           if (error) { alert('Error: ' + error.message); return; }
           window.location.reload();
         };
+
+        // =========================================================
+        // MEDIDOR DE ALMACENAMIENTO: SUPABASE STORAGE + GITHUB REPOS
+        // =========================================================
+        (async function calcularAlmacenamiento() {
+          const fmtMB = (bytes) => (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+
+          // 1. Calcular espacio real en Supabase Storage
+          const sbBox = document.getElementById('dcg-sb-storage-box');
+          const sbBadge = document.getElementById('dcg-sb-badge');
+          try {
+            const bucketName = (window.DECIBELIOS_CONFIG && window.DECIBELIOS_CONFIG.BUCKET_MEDIA) || 'media';
+            const { data: rootItems, error } = await sb.storage.from(bucketName).list('', { limit: 100 });
+            if (error) throw error;
+
+            let totalBytes = 0;
+            let totalFiles = 0;
+            const folderStats = [];
+
+            for (const item of (rootItems || [])) {
+              if (!item.id) {
+                // Es una carpeta (covers, labels, avatars, etc.)
+                const { data: subFiles } = await sb.storage.from(bucketName).list(item.name, { limit: 1000 });
+                let fBytes = 0;
+                let fCount = 0;
+                (subFiles || []).forEach(sf => {
+                  if (sf.id && sf.metadata && typeof sf.metadata.size === 'number') {
+                    fBytes += sf.metadata.size;
+                    fCount++;
+                  }
+                });
+                totalBytes += fBytes;
+                totalFiles += fCount;
+                folderStats.push({ name: item.name, bytes: fBytes, count: fCount });
+              } else if (item.metadata && typeof item.metadata.size === 'number') {
+                totalBytes += item.metadata.size;
+                totalFiles++;
+              }
+            }
+
+            const limitBytes = 1024 * 1024 * 1024; // 1 GB Free Plan
+            const pct = Math.min(100, Math.round((totalBytes / limitBytes) * 1000) / 10);
+            const barColor = pct >= 85 ? '#dc2626' : (pct >= 65 ? '#d97706' : '#16a34a');
+            const freeMB = Math.max(0, (limitBytes - totalBytes) / (1024 * 1024)).toFixed(1);
+
+            if (sbBadge) sbBadge.textContent = `${pct}% usado`;
+            if (sbBox) {
+              sbBox.innerHTML = `
+                <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+                  <span>Ocupado: <strong>${fmtMB(totalBytes)}</strong> / 1.024 MB</span>
+                  <span style="color:#16a34a;font-weight:700;">Libres: ${freeMB} MB</span>
+                </div>
+                <div style="height:8px;background:#e4e4e7;border-radius:99px;overflow:hidden;margin-bottom:10px;">
+                  <div style="height:100%;width:${Math.max(pct, 2)}%;background:${barColor};border-radius:99px;"></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;border-top:1px dashed #e4e4e7;padding-top:7px;">
+                  ${folderStats.map(f => `
+                    <div style="display:flex;justify-content:space-between;">
+                      <span>📁 <strong>${DCG.esc(f.name)}/</strong> (${f.count} archivos)</span>
+                      <span>${fmtMB(f.bytes)}</span>
+                    </div>
+                  `).join('') || '<div>Sin carpetas todavía.</div>'}
+                  <div style="display:flex;justify-content:space-between;margin-top:3px;color:#71717a;">
+                    <span>Total archivos alojados:</span>
+                    <strong>${totalFiles}</strong>
+                  </div>
+                </div>
+              `;
+            }
+          } catch (e) {
+            if (sbBadge) sbBadge.textContent = 'Aviso';
+            if (sbBox) sbBox.innerHTML = `<div style="color:#b91c1c;">No se pudo leer el bucket (${DCG.esc(e.message)}). Revisa políticas SELECT en Storage.</div>`;
+          }
+
+          // 2. Calcular uso por Repositorio de GitHub (Muestras MP3)
+          const ghBox = document.getElementById('dcg-gh-storage-box');
+          const ghBadge = document.getElementById('dcg-gh-badge');
+          const reposMap = {};
+
+          (allDiscos || []).forEach(d => {
+            const u = (d.archive_url || '').trim();
+            if (!u) return;
+            const m = u.match(/github\.com\/([^\/]+)\/([^\/]+)/i)
+                   || u.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)/i)
+                   || u.match(/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)/i);
+            if (m) {
+              const repoKey = `${m[1]}/${m[2]}`;
+              if (!reposMap[repoKey]) reposMap[repoKey] = { discos: 0, pistas: 0 };
+              reposMap[repoKey].discos++;
+              const nTracks = (d.tracklist || '').split('\n').filter(l => l.trim()).length;
+              reposMap[repoKey].pistas += nTracks;
+            }
+          });
+
+          const repoKeys = Object.keys(reposMap);
+          if (ghBadge) ghBadge.textContent = `${repoKeys.length} repo(s)`;
+
+          if (!repoKeys.length) {
+            if (ghBox) ghBox.innerHTML = '<div>No hay discos vinculados a repositorios de GitHub todavía.</div>';
+            return;
+          }
+
+          const rows = [];
+          const SL = String.fromCharCode(47);
+          const ghApiBase = ['https:', '', 'api.' + 'github' + '.com', 'repos', ''].join(SL);
+          const ghWebBase = ['https:', '', 'github' + '.com', ''].join(SL);
+
+          for (const rk of repoKeys) {
+            let realMB = null;
+            try {
+              const res = await fetch(ghApiBase + rk);
+              if (res.ok) {
+                const info = await res.json();
+                if (typeof info.size === 'number') {
+                  realMB = (info.size / 1024).toFixed(2);
+                }
+              }
+            } catch (e) {}
+
+            const estMB = (reposMap[rk].pistas * 0.65).toFixed(1);
+            const usedVal = realMB !== null ? Number(realMB) : Number(estMB);
+            const pctRepo = Math.min(100, Math.round((usedVal / 1024) * 1000) / 10);
+            const barCol = pctRepo >= 85 ? '#dc2626' : (pctRepo >= 65 ? '#d97706' : '#16a34a');
+
+            rows.push(`
+              <div style="padding:6px 0;border-bottom:1px dashed #e4e4e7;">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
+                  <a href="${ghWebBase}${DCG.esc(rk)}" target="_blank" rel="noopener" style="font-weight:800;color:#18181b;">🐙 ${DCG.esc(rk)}</a>
+                  <span><strong>${realMB !== null ? realMB + ' MB' : '~' + estMB + ' MB'}</strong> / 1.024 MB (${pctRepo}%)</span>
+                </div>
+                <div style="height:6px;background:#e4e4e7;border-radius:99px;overflow:hidden;margin-bottom:3px;">
+                  <div style="height:100%;width:${Math.max(pctRepo, 2)}%;background:${barCol};border-radius:99px;"></div>
+                </div>
+                <div style="font-size:10.5px;color:#71717a;">
+                  ${reposMap[rk].discos} discos • ${reposMap[rk].pistas} pistas MP3
+                </div>
+              </div>
+            `);
+          }
+
+          if (ghBox) ghBox.innerHTML = rows.join('');
+        })();
+   
       } else {
         document.title = 'Acerca de — DECIBELIOS';
         mount.innerHTML = `
