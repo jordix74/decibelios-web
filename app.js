@@ -425,9 +425,11 @@ window.DCG = (function() {
       document.body.prepend(top);
     }
 
-    const eqHtml = isMainPage
-      ? `<button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Sintonía Decibelios (clic para pausar/activar)">
+       const eqHtml = isMainPage
+      ? `<button type="button" class="dcg-radio-btn" id="dcg-btn-intro-audio" title="Escuchar Radio / Sintonía de Decibelios">
+           <span class="dcg-play-tri">▶</span>
            <span class="dcg-eq"><span></span><span></span><span></span><span></span></span>
+           <span class="dcg-radio-txt">RADIO</span>
          </button>`
       : '';
 
