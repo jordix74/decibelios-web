@@ -269,8 +269,8 @@ a:hover {
 
 .dcg-eq span {
   width: 2.5px;
-  height: 3px;
-  background: #71717a;
+  height: 5px;
+  background: #f87171;
   border-radius: 1px;
   transition: background 0.2s;
 }
