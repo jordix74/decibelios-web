@@ -1407,13 +1407,13 @@ footer {
 }
 
 .dcg-vinyl-spinner {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: radial-gradient(circle, #dc2626 0%, #dc2626 18%, #ffffff 19%, #ffffff 22%, #18181b 23%, #27272a 48%, #18181b 50%, #27272a 75%, #09090b 100%);
-  border: 2px solid #dc2626;
-  box-shadow: 0 0 22px rgba(220, 38, 38, 0.45);
-  animation: dcgSpinVinyl 1.1s linear infinite;
+  background: radial-gradient(circle, #991b1b 0%, #991b1b 16%, #d4d4d8 17%, #d4d4d8 19%, #18181b 20%, #27272a 48%, #18181b 50%, #27272a 75%, #09090b 100%);
+  border: 2px solid #3f3f46;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  animation: dcgSpinVinyl 1.2s linear infinite;
 }
 
 @keyframes dcgSpinVinyl {
