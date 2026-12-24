@@ -160,11 +160,49 @@
       }
 
       async function renderFull() {
-        const [{ data: comments }, { count: likesCount }, { data: myLike }] = await Promise.all([
+                const [{ data: comments }, { count: likesCount }, { data: myLike }, { data: allOthers }] = await Promise.all([
           sb.from('comments').select('*, profiles:user_id(username, role, avatar_url)').eq('disco_id', discoId).order('id', { ascending: true }),
           sb.from('likes').select('*', { count: 'exact', head: true }).eq('disco_id', discoId),
-          user ? sb.from('likes').select('id').eq('disco_id', discoId).eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null })
+          user ? sb.from('likes').select('id').eq('disco_id', discoId).eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null }),
+          sb.from('discos').select('id, artista, titulo, portada, anio, estilos, generos').neq('id', discoId).limit(300)
         ]);
+
+        // Calcular top 5 discos similares por estilos / géneros / artista
+        const curStyles = (disco.estilos || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const curGenres = (disco.generos || '').split(',').map(g => g.trim().toLowerCase()).filter(Boolean);
+        const curArtist = (disco.artista || '').trim().toLowerCase();
+
+        const scoredSimilars = (allOthers || []).map(item => {
+          let score = 0;
+          const itemStyles = (item.estilos || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+          const itemGenres = (item.generos || '').split(',').map(g => g.trim().toLowerCase()).filter(Boolean);
+          itemStyles.forEach(st => { if (curStyles.includes(st)) score += 3; });
+          itemGenres.forEach(gn => { if (curGenres.includes(gn)) score += 1; });
+          if (curArtist && (item.artista || '').trim().toLowerCase() === curArtist) score += 2;
+          return { ...item, score, rand: Math.random() };
+        }).filter(x => x.score > 0);
+
+        scoredSimilars.sort((a, b) => (b.score - a.score) || (a.rand - b.rand));
+        const topSimilars = scoredSimilars.slice(0, 5);
+        const simLabel = (disco.estilos || disco.generos || '').trim().toUpperCase();
+
+        const similarsHtml = topSimilars.length ? `
+          <section class="dcg-comments-section" style="margin-top:12px;">
+            <h3 style="margin:0 0 12px 0;font-size:13.5px;font-weight:800;text-transform:uppercase;color:#111827;">
+              DISCOS SIMILARES ${simLabel ? `(${DCG.esc(simLabel)})` : ''}
+            </h3>
+            <div class="dcg-related-grid">
+              ${topSimilars.map(s => `
+                <a href="disco.html?id=${s.id}" class="dcg-rel-card" title="${DCG.esc(s.artista + ' - ' + s.titulo)}">
+                  <img src="${DCG.esc(s.portada)}" alt="${DCG.esc(s.titulo)}" style="aspect-ratio:1/1;object-fit:cover;">
+                  <div style="font-size:11px;font-weight:700;color:#18181b;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+                    ${DCG.esc(s.artista)} - ${DCG.esc(s.titulo)} ${DCG.esc(s.anio || '')}
+                  </div>
+                </a>
+              `).join('')}
+            </div>
+          </section>
+        ` : '';
 
        const allComm = comments || [];
        const commIds = allComm.map(c => c.id);
@@ -329,9 +367,12 @@
                 ${disco.link_discogs ? `<a href="${DCG.esc(disco.link_discogs)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-discogs">Ver en Discogs</a>` : ''}
               </div>
             </div>
-          </article>
+                    </article>
+
+          ${similarsHtml}
 
           <section class="dcg-comments-section">
+
             <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;">💬 Comentarios y Agradecimientos (${allComm.length})</h3>
             ${commentsHtml}
             ${commentFormHtml}
