@@ -1923,16 +1923,3 @@ footer {
   padding: 0 !important;
 }
 
-/* =========================================================
-   AJUSTE DE ALTURA Y UNIÓN CON EL MENÚ EN CAJAS CORTAS
-   ========================================================= */
-.dcg-main-box {
-  min-height: auto !important;
-  margin-top: 0 !important;
-}
-
-/* Mantener altura mínima solo en la portada mientras carga el catálogo */
-body:has(#dcg-tbody) .dcg-main-box {
-  min-height: 420px !important;
-}
-
