@@ -1901,5 +1901,26 @@ footer {
   }
 }
 
+/* =========================================================
+   ELIMINAR HUECO ENTRE FICHA DEL DISCO Y DISCOS SIMILARES
+   ========================================================= */
+.dcg-topic-card {
+  margin-bottom: 0 !important;
+  padding-bottom: 14px !important;
+}
+
+.dcg-related-box,
+.dcg-comments-section {
+  margin-top: 0 !important;
+}
+
+/* Si en disco.html hay algún contenedor auxiliar o caja vacía entre bloques */
+#dcg-disco-container > div:empty,
+#dcg-related-container:empty,
+#dcg-comments-container:empty {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
 
 
