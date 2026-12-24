@@ -295,12 +295,30 @@
       // Pintar 3 módulos inferiores
       function renderBottomModules() {
         const total = allDiscos.length;
-        const fiveMinAgo = Date.now() - 5 * 60 * 1000;
+        const nowMs = Date.now();
+        const fiveMinAgo = nowMs - 5 * 60 * 1000;
+        const oneDayAgo = nowMs - 24 * 60 * 60 * 1000;
+
+        const formatUserLink = (u) => {
+          const col = u.role === 'admin'
+            ? '#dc2626'
+            : (u.role === 'mod'
+              ? '#1e3a8a'
+              : (u.role === 'colaborador' ? '#047857' : '#18181b'));
+          return `<a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" style="font-weight:800;color:${col};">${DCG.esc(u.username)}</a>`;
+        };
+
         const onlineUsers = (latestUsers || []).filter(p => p.last_seen && new Date(p.last_seen).getTime() >= fiveMinAgo);
         const onlineHtml = onlineUsers.length
-          ? onlineUsers.map(u => `<a href="paginas.html?v=perfil&u=${encodeURIComponent(u.username)}" style="font-weight:800;color:${u.role === 'admin' ? '#dc2626' : (u.role === 'mod' ? '#1e3a8a' : (u.role === 'colaborador' ? '#047857' : '#18181b'))};">${DCG.esc(u.username)}</a>`).join(', ')
+          ? onlineUsers.map(formatUserLink).join(', ')
           : '<span style="color:#71717a;">Ninguno en este momento</span>';
 
+        const last24hUsers = (latestUsers || [])
+          .filter(p => p.last_seen && new Date(p.last_seen).getTime() >= oneDayAgo)
+          .sort((a, b) => new Date(b.last_seen).getTime() - new Date(a.last_seen).getTime());
+        const last24hHtml = last24hUsers.length
+          ? last24hUsers.map(formatUserLink).join(', ')
+          : '<span style="color:#71717a;">Ninguno en las últimas 24h</span>';
 
         document.getElementById('db-total-users').textContent = `${usersCount || 1} miembros`;
         document.getElementById('db-general-stats').innerHTML = `
@@ -309,6 +327,7 @@
           <div>• Miembros registrados en la comunidad: <strong>${usersCount || 1}</strong></div>
           <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '-'}</strong></div>
           <div>• Usuarios en línea (<strong>${onlineUsers.length}</strong>): ${onlineHtml}</div>
+          <div>• Conectados últimas 24h (<strong>${last24hUsers.length}</strong>): ${last24hHtml}</div>
         `;
 
         const commList = document.getElementById('db-comm-list');
