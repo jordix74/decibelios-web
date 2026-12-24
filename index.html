@@ -178,7 +178,7 @@
           if (artista && (d.artista || '').trim().toLowerCase() !== artista) return false;
           if (anio && d.anio !== anio) return false;
           if (estilo && !`${d.estilos} ${d.generos}`.toLowerCase().includes(estilo)) return false;
-          if (sello && !(d.sello || '').toLowerCase().includes(sello)) return false;
+          if (sello && (d.sello || '').split(' - ')[0].trim().toLowerCase() !== sello) return false;
           if (saga && (d.saga || '').trim().toLowerCase() !== saga) return false;
           if (q) {
         const hay = `${d.artista} ${d.titulo} ${d.sello} ${d.anio} ${d.pais} ${d.generos} ${d.estilos} ${d.formato_fisico} ${d.tipo_ripeo} ${d.ref_discogs} ${d.saga}`.toLowerCase();
@@ -382,18 +382,37 @@
         document.getElementById('dcg-f-saga').value = '';
         applyFilters();
       });
-      window.DCGFilterByTag = function(tagVal) {
+            window.DCGFilterByTag = function(tagVal) {
+        const cleanVal = String(tagVal || '').trim();
+        const lowVal = cleanVal.toLowerCase();
         const qInput = document.getElementById('dcg-q');
-        const selAnio = document.getElementById('dcg-f-anio');
-        if (/^\d{4}$/.test(String(tagVal).trim()) && selAnio) {
-          if (qInput) qInput.value = '';
-          selAnio.value = String(tagVal).trim();
-          applyFilters();
-          window.scrollTo({ top: 180, behavior: 'smooth' });
-          return;
+
+        // 1. Limpiar filtros previos para que el clic en etiqueta vaya directo al grano
+        if (qInput) qInput.value = '';
+        document.getElementById('dcg-f-fmt').value = '';
+        document.getElementById('dcg-f-artista').value = '';
+        document.getElementById('dcg-f-anio').value = '';
+        document.getElementById('dcg-f-estilo').value = '';
+        document.getElementById('dcg-f-sello').value = '';
+        document.getElementById('dcg-f-saga').value = '';
+
+        // 2. Comprobar si coincide con Año, Sello, Artista o Estilo
+        const selectIds = ['dcg-f-anio', 'dcg-f-sello', 'dcg-f-artista', 'dcg-f-estilo'];
+        for (const id of selectIds) {
+          const sel = document.getElementById(id);
+          if (!sel) continue;
+          const match = Array.from(sel.options).find(o => o.value && o.value.toLowerCase() === lowVal);
+          if (match) {
+            sel.value = match.value;
+            applyFilters();
+            window.scrollTo({ top: 180, behavior: 'smooth' });
+            return;
+          }
         }
+
+        // 3. Si es una etiqueta sin desplegable propio (ej. género general), usar búsqueda de texto
         if (qInput) {
-          qInput.value = tagVal;
+          qInput.value = cleanVal;
           applyFilters();
           window.scrollTo({ top: 180, behavior: 'smooth' });
         }
