@@ -1839,4 +1839,67 @@ footer {
   color: #ffffff;
 }
 
+/* =========================================================
+   CORRECCIÓN DEFINITIVA FILTROS Y BARRA SUPERIOR EN MÓVIL
+   ========================================================= */
+@media (max-width: 768px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* 1. Barra superior sin cortes a la derecha en móviles estrechos */
+  .dcg-topbar {
+    height: auto !important;
+    min-height: 32px;
+    padding: 4px 6px !important;
+  }
+
+  .dcg-topbar-left,
+  .dcg-topbar-right {
+    gap: 4px !important;
+  }
+
+  .dcg-topbar-brand {
+    font-size: 10.5px !important;
+  }
+
+  .dcg-top-btn {
+    padding: 2px 6px !important;
+    font-size: 10px !important;
+  }
+
+  /* 2. Filtros encajados al 100% sin desbordar */
+  .dcg-filter-bar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .dcg-filter-bar .dcg-search-input {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  .dcg-filter-bar .dcg-filter-select {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important; /* Evita que textos largos empujen la columna */
+    text-overflow: ellipsis;
+    margin: 0 !important;
+  }
+
+  .dcg-filter-bar .dcg-btn-reset {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
+
 
