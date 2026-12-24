@@ -39,15 +39,16 @@
 <body>
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
-        <div id="dcg-pub-mount" style="margin-top:12px;min-height:420px;"></div>
+<div id="dcg-pub-mount" style="margin-top:0;"></div>
   </div>
   <script>
     (async function() {
       const { user, profile } = await DCG.initSession();
       DCG.renderShell('publicar');
       const mount = document.getElementById('dcg-pub-mount');
-      if (!user) {
-        mount.innerHTML = '<div class="dcg-gen-box" style="text-align:center;padding:36px 20px;"><h2>🔒 Acceso restringido</h2><p>Inicia sesión para publicar fichas.</p><button type="button" class="dcg-dl-unlocked" onclick="DCG.openAuthModal(\'login\')">Iniciar Sesión</button></div>';
+     if (!user) {
+        mount.innerHTML = '<div class="dcg-gen-box" style="text-align:center;padding:36px 20px;border-top:none;border-radius:0;margin-bottom:0;"><h2>🔒 Acceso restringido</h2><p>Inicia sesión para publicar fichas.</p><button type="button" class="dcg-dl-unlocked" onclick="DCG.openAuthModal(\'login\')">Iniciar Sesión</button></div>';
+        DCG.hideLoader();
         return;
       }
       const rolesPermitidos = ['admin', 'mod', 'colaborador'];
