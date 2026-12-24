@@ -569,7 +569,9 @@
           if (row) row.classList.add('is-playing');
           titleEl.textContent = `${disco.artista} — ${btn.dataset.title} (Muestra 30s)`;
           bar.classList.add('active');
+          bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;width:100%;min-height:54px;background:linear-gradient(180deg,#27272a 0%,#111113 100%);border-top:2px solid #dc2626;color:#ffffff;z-index:999999;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;box-shadow:0 -4px 14px rgba(0,0,0,0.45);box-sizing:border-box;';
           toggleBtn.textContent = '⏸ Pausar';
+
         }
 
         playBtns.forEach((btn, idx) => {
@@ -631,6 +633,7 @@
         document.getElementById('dcg-player-close').onclick = () => {
           audio.pause();
           bar.classList.remove('active');
+          bar.style.display = 'none';
           clearPlayingRow();
           if (activeBtn) { activeBtn.textContent = '▶'; activeBtn.classList.remove('playing'); }
         };
