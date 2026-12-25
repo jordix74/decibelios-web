@@ -322,7 +322,7 @@
           <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">
             🛡️ PANEL DE ADMINISTRACIÓN Y MODERACIÓN
           </h2>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px;">
             <div class="db-mod-card">
               <div class="db-mod-head">
                 <span>🗄️ SUPABASE STORAGE (IMÁGENES)</span>
@@ -337,6 +337,14 @@
                 <span class="db-mod-badge" id="dcg-gh-badge">Calculando...</span>
               </div>
               <div id="dcg-gh-storage-box" style="font-size:12px;color:#52525b;">Analizando repositorios de audio...</div>
+            </div>
+
+            <div class="db-mod-card">
+              <div class="db-mod-head">
+                <span>🐰 BUNNY.NET STORAGE (MUESTRAS MP3)</span>
+                <span class="db-mod-badge" id="dcg-bunny-badge">Calculando...</span>
+              </div>
+              <div id="dcg-bunny-storage-box" style="font-size:12px;color:#52525b;">Escaneando carpetas en Bunny CDN...</div>
             </div>
           </div>
 
@@ -523,6 +531,9 @@
             }
           });
 
+
+
+          
           const repoKeys = Object.keys(reposMap);
           if (ghBadge) ghBadge.textContent = `${repoKeys.length} repo(s)`;
 
@@ -570,6 +581,100 @@
           }
 
           if (ghBox) ghBox.innerHTML = rows.join('');
+
+          // 3. Calcular espacio real en Bunny.net Storage
+          const bunnyBox = document.getElementById('dcg-bunny-storage-box');
+          const bunnyBadge = document.getElementById('dcg-bunny-badge');
+          const bunnyZone = window.BUNNY_STORAGE_ZONE || 'decibelios-audio';
+          const bunnyKey = window.BUNNY_READ_KEY || '';
+
+          if (!bunnyKey) {
+            if (bunnyBadge) bunnyBadge.textContent = 'Sin clave';
+            if (bunnyBox) bunnyBox.innerHTML = '<div>Configura <code>BUNNY_READ_KEY</code> en <code>config.js</code>.</div>';
+          } else {
+            try {
+              const SL = String.fromCharCode(47);
+              const storageHost = ['storage', 'bunnycdn', 'com'].join('.');
+              const baseApi = 'https:' + SL + SL + storageHost + SL + encodeURIComponent(bunnyZone) + SL;
+              const headers = { 'AccessKey': bunnyKey, 'Accept': 'application/json' };
+
+              const resRoot = await fetch(baseApi, { headers });
+              if (!resRoot.ok) throw new Error('HTTP ' + resRoot.status);
+              const rootItems = await resRoot.json();
+
+              let totalBytes = 0;
+              let totalFiles = 0;
+              let totalFolders = 0;
+
+              const folders = [];
+              (Array.isArray(rootItems) ? rootItems : []).forEach(it => {
+                if (it.IsDirectory) {
+                  totalFolders++;
+                  folders.push(it.ObjectName);
+                } else {
+                  totalBytes += Number(it.Length || 0);
+                  totalFiles++;
+                }
+              });
+
+              // Consultar cada carpeta en lotes de 6 en paralelo para ir rapidísimo
+              for (let i = 0; i < folders.length; i += 6) {
+                const batch = folders.slice(i, i + 6);
+                await Promise.all(batch.map(async (folderName) => {
+                  try {
+                    const rSub = await fetch(baseApi + encodeURIComponent(folderName) + SL, { headers });
+                    if (rSub.ok) {
+                      const subItems = await rSub.json();
+                      (Array.isArray(subItems) ? subItems : []).forEach(sf => {
+                        if (!sf.IsDirectory) {
+                          totalBytes += Number(sf.Length || 0);
+                          totalFiles++;
+                        }
+                      });
+                    }
+                  } catch (e) {}
+                }));
+              }
+
+              const limitBytes = 100 * 1024 * 1024 * 1024; // 100 GB (~1 $/mes en Standard)
+              const pct = Math.min(100, Math.round((totalBytes / limitBytes) * 10000) / 100);
+              const barCol = pct >= 85 ? '#dc2626' : (pct >= 65 ? '#d97706' : '#16a34a');
+              const usedStr = totalBytes >= 1024 * 1024 * 1024
+                ? (totalBytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+                : fmtMB(totalBytes);
+              const freeGB = Math.max(0, (limitBytes - totalBytes) / (1024 * 1024 * 1024)).toFixed(2);
+
+              if (bunnyBadge) bunnyBadge.textContent = `${pct}% usado`;
+              if (bunnyBox) {
+                bunnyBox.innerHTML = `
+                  <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+                    <span>Ocupado: <strong>${usedStr}</strong> / 100 GB</span>
+                    <span style="color:#16a34a;font-weight:700;">Libres: ${freeGB} GB</span>
+                  </div>
+                  <div style="height:8px;background:#e4e4e7;border-radius:99px;overflow:hidden;margin-bottom:10px;">
+                    <div style="height:100%;width:${Math.max(pct, 2)}%;background:${barCol};border-radius:99px;"></div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;border-top:1px dashed #e4e4e7;padding-top:7px;">
+                    <div style="display:flex;justify-content:space-between;">
+                      <span>📂 Carpetas de discos:</span>
+                      <strong>${totalFolders}</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;">
+                      <span>🎵 Pistas MP3 alojadas:</span>
+                      <strong>${totalFiles}</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;color:#71717a;">
+                      <span>Zona activa:</span>
+                      <strong>${DCG.esc(bunnyZone)}</strong>
+                    </div>
+                  </div>
+                `;
+              }
+            } catch (e) {
+              if (bunnyBadge) bunnyBadge.textContent = 'Aviso';
+              if (bunnyBox) bunnyBox.innerHTML = `<div style="color:#b91c1c;">No se pudo conectar con Bunny Storage (${DCG.esc(e.message)}).</div>`;
+            }
+          }      
         })();
    
       } else {
