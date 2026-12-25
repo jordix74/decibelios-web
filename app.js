@@ -1112,6 +1112,7 @@ window.DCG = (function() {
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (!rawIn || !rows.length) return [];
 
+    // 1. Soporte GitHub (jsDelivr, tree, blob, raw)
     const mCdn = rawIn.match(/cdn\.jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/i);
     const mGh = rawIn.match(/github\.com\/([^\/]+)\/([^\/]+)\/(?:tree|blob)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i)
              || rawIn.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/i);
@@ -1135,8 +1136,38 @@ window.DCG = (function() {
         }
       } catch (e) {}
     }
+
+        // 2. Soporte Archive.org (archive.org/details/ID o archive.org/download/ID)
+    const mArch = rawIn.match(/archive\.org\/(?:details|download|metadata)\/([^\/?#]+)/i);
+    if (mArch) {
+      const itemId = decodeURIComponent(mArch[1]);
+      const SL = String.fromCharCode(47);
+      const archBase = 'https:' + SL + SL + 'archive.org' + SL;
+      try {
+        const res = await fetch(archBase + 'metadata' + SL + encodeURIComponent(itemId));
+        if (res.ok) {
+          const meta = await res.json();
+          const files = Array.isArray(meta.files) ? meta.files : [];
+          let mp3Files = files.filter(f => f.source === 'original' && /\.mp3$/i.test(f.name));
+          if (!mp3Files.length) {
+            mp3Files = files.filter(f => /\.mp3$/i.test(f.name));
+          }
+          const mp3s = mp3Files
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+            .map(f => archBase + 'download' + SL + encodeURIComponent(itemId) + SL + f.name.split('/').map(encodeURIComponent).join('/'));
+          if (mp3s.length) return mp3s;
+        }
+      } catch (e) {}
+    }
+
+    // 3. Soporte enlace directo a un único archivo MP3 (Cloudflare R2, Archive, etc.)
+    if (/\.mp3(\?.*)?$/i.test(rawIn)) {
+      return [rawIn];
+    }
+
     return [];
   }
+
 
   return {
     sb,
