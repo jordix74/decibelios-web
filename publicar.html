@@ -77,18 +77,19 @@
           sb.from('label_logos').select('label_name, logo_url'),
           sb.from('discos').select('sello, logo_sello').not('logo_sello', 'is', null).neq('logo_sello', '')
         ]);
-        (dbDiscos || []).forEach(d => {
-          const base = (d.sello || '').split(' - ').shift().toLowerCase().trim();
+       (dbDiscos || []).forEach(d => {
+          const base = (d.sello || '').split(' - ').shift().trim();
           if (base && d.logo_sello && /^https?:\/\//i.test(d.logo_sello)) logosMap[base] = d.logo_sello;
         });
         (dbLogos || []).forEach(r => {
-          if (r.label_name && r.logo_url && /^https?:\/\//i.test(r.logo_url)) logosMap[r.label_name.toLowerCase().trim()] = r.logo_url;
+          if (r.label_name && r.logo_url && /^https?:\/\//i.test(r.logo_url)) logosMap[r.label_name.trim()] = r.logo_url;
         });
       } catch (e) {}
       function obtenerLogoSello(nombre) {
-        const clean = (nombre || '').split(' - ').shift().toLowerCase().trim();
+        const clean = (nombre || '').split(' - ').shift().trim();
         return logosMap[clean] || (DCG.buscarLogoSello ? DCG.buscarLogoSello(nombre) : '') || '';
       }
+
 
       const dDomain = 'dis' + 'cogs.com';
       mount.innerHTML = `
