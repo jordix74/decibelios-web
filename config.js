@@ -7,3 +7,6 @@ window.DECIBELIOS_CONFIG = {
 };
 
 window.DCG_LOGOS_SELLOS = {};
+window.BUNNY_STORAGE_ZONE = 'decibelios-audio';
+window.BUNNY_CDN_HOST = 'decibelios-audio.b-cdn.net';
+window.BUNNY_READ_KEY = '59fcf9e6-6c54-4a89-a0897b7cf1a4-5364-4e78';
