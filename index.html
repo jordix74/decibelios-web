@@ -370,7 +370,7 @@
           { name: 'VINYL', val: counts.VINYL, cls: 'db-fill-vinyl', show: true },
           { name: 'CD', val: counts.CD, cls: 'db-fill-cd', show: true },
           { name: 'TAPE / CASSETTE', val: counts.TAPE, cls: 'db-fill-tape', show: true },
-          { name: 'WEB / DIGITAL', val: counts.WEB, cls: 'db-fill-web', show: counts.WEB > 0 }
+          { name: 'DIGITAL / WEB', val: counts.WEB, cls: 'db-fill-web', show: true }
         ];
 
         document.getElementById('db-stat-wrap').innerHTML = bars.filter(b => b.show).map(b => {
