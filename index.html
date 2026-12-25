@@ -170,7 +170,7 @@
         const artista = document.getElementById('dcg-f-artista').value.toLowerCase();
         const anio = document.getElementById('dcg-f-anio').value;
         const estilo = document.getElementById('dcg-f-estilo').value.toLowerCase();
-        const sello = document.getElementById('dcg-f-sello').value.toLowerCase();
+        const sello = document.getElementById('dcg-f-sello').value;
         const saga = document.getElementById('dcg-f-saga').value.toLowerCase();
 
         filtered = allDiscos.filter(d => {
@@ -178,7 +178,7 @@
           if (artista && (d.artista || '').trim().toLowerCase() !== artista) return false;
           if (anio && d.anio !== anio) return false;
           if (estilo && !`${d.estilos} ${d.generos}`.toLowerCase().includes(estilo)) return false;
-          if (sello && (d.sello || '').split(' - ')[0].trim().toLowerCase() !== sello) return false;
+          if (sello && (d.sello || '').split(' - ')[0].trim() !== sello) return false;
           if (saga && (d.saga || '').trim().toLowerCase() !== saga) return false;
           if (q) {
         const hay = `${d.artista} ${d.titulo} ${d.sello} ${d.anio} ${d.pais} ${d.generos} ${d.estilos} ${d.formato_fisico} ${d.tipo_ripeo} ${d.ref_discogs} ${d.saga}`.toLowerCase();
@@ -416,18 +416,20 @@
         document.getElementById('dcg-f-saga').value = '';
 
         // 2. Comprobar si coincide con Año, Sello, Artista o Estilo
-        const selectIds = ['dcg-f-anio', 'dcg-f-sello', 'dcg-f-artista', 'dcg-f-estilo'];
+      const selectIds = ['dcg-f-anio', 'dcg-f-sello', 'dcg-f-artista', 'dcg-f-estilo'];
         for (const id of selectIds) {
-          const sel = document.getElementById(id);
-          if (!sel) continue;
-          const match = Array.from(sel.options).find(o => o.value && o.value.toLowerCase() === lowVal);
-          if (match) {
-            sel.value = match.value;
-            applyFilters();
-            window.scrollTo({ top: 180, behavior: 'smooth' });
-            return;
-          }
+        const sel = document.getElementById(id);
+        if (!sel) continue;
+        const exactMatch = Array.from(sel.options).find(o => o.value && o.value === cleanVal);
+        const match = exactMatch || Array.from(sel.options).find(o => o.value && o.value.toLowerCase() === lowVal);
+        if (match) {
+          sel.value = match.value;
+          applyFilters();
+          window.scrollTo({ top: 180, behavior: 'smooth' });
+          return;
         }
+      }
+
 
         // 3. Si es una etiqueta sin desplegable propio (ej. género general), usar búsqueda de texto
         if (qInput) {
