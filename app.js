@@ -282,15 +282,11 @@ window.DCG = (function() {
     return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()} • ${hh}:${mm}`;
   }
 
-    function buscarLogoSello(nombreSello) {
+     function buscarLogoSello(nombreSello) {
     if (!nombreSello || !window.DCG_LOGOS_SELLOS) return '';
     const clean = nombreSello.split(' - ')[0].trim();
-    if (window.DCG_LOGOS_SELLOS[clean]) {
-      return window.DCG_LOGOS_SELLOS[clean];
-    }
-    return '';
+    return window.DCG_LOGOS_SELLOS[clean] || '';
   }
-
 
   function esComentarioValido(texto) {
     const clean = String(texto || '')
