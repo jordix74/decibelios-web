@@ -282,17 +282,15 @@ window.DCG = (function() {
     return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()} • ${hh}:${mm}`;
   }
 
-  function buscarLogoSello(nombreSello) {
+    function buscarLogoSello(nombreSello) {
     if (!nombreSello || !window.DCG_LOGOS_SELLOS) return '';
     const clean = nombreSello.split(' - ')[0].trim();
-    const low = clean.toLowerCase();
-    for (const [k, url] of Object.entries(window.DCG_LOGOS_SELLOS)) {
-      if (k.toLowerCase() === low || low.includes(k.toLowerCase())) {
-        return url;
-      }
+    if (window.DCG_LOGOS_SELLOS[clean]) {
+      return window.DCG_LOGOS_SELLOS[clean];
     }
     return '';
   }
+
 
   function esComentarioValido(texto) {
     const clean = String(texto || '')
