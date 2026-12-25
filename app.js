@@ -1107,7 +1107,7 @@ window.DCG = (function() {
     return data.publicUrl;
   }
 
-  async function resolverMuestrasMP3(disco) {
+   async function resolverMuestrasMP3(disco) {
     const rawIn = (disco.archive_url || '').trim();
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (!rawIn || !rows.length) return [];
@@ -1137,7 +1137,7 @@ window.DCG = (function() {
       } catch (e) {}
     }
 
-        // 2. Soporte Archive.org (archive.org/details/ID o archive.org/download/ID)
+    // 2. Soporte Archive.org (archive.org/details/ID o archive.org/download/ID)
     const mArch = rawIn.match(/archive\.org\/(?:details|download|metadata)\/([^\/?#]+)/i);
     if (mArch) {
       const itemId = decodeURIComponent(mArch[1]);
@@ -1160,14 +1160,53 @@ window.DCG = (function() {
       } catch (e) {}
     }
 
-    // 3. Soporte enlace directo a un único archivo MP3 (Cloudflare R2, Archive, etc.)
+    // 3. Soporte enlace directo a un único archivo MP3
     if (/\.mp3(\?.*)?$/i.test(rawIn)) {
       return [rawIn];
     }
 
+    // 4. Soporte Bunny.net Storage + Pull Zone
+    const bunnyZone = window.BUNNY_STORAGE_ZONE || 'decibelios-audio';
+    const bunnyCdn = window.BUNNY_CDN_HOST || 'decibelios-audio.b-cdn.net';
+    const bunnyKey = window.BUNNY_READ_KEY || '';
+    let bunnyFolder = null;
+
+    if (/^bunny:/i.test(rawIn)) {
+      bunnyFolder = rawIn.replace(/^bunny:/i, '').replace(/^\/+|\/+$/g, '');
+    } else if (rawIn.includes(bunnyCdn)) {
+      const idx = rawIn.indexOf(bunnyCdn);
+      const afterHost = rawIn.slice(idx + bunnyCdn.length).replace(/^\/+|\/+$/g, '');
+      if (afterHost && !/\.mp3(\?.*)?$/i.test(afterHost)) {
+        bunnyFolder = decodeURIComponent(afterHost);
+      }
+    }
+
+    if (bunnyFolder !== null && bunnyKey) {
+      const SL = String.fromCharCode(47);
+      const encodedFolder = bunnyFolder.split(SL).filter(Boolean).map(encodeURIComponent).join(SL);
+      const storageHost = ['storage', 'bunnycdn', 'com'].join('.');
+      const storageApi = 'https:' + SL + SL + storageHost + SL + encodeURIComponent(bunnyZone) + SL + encodedFolder + SL;
+      const cdnBase = 'https:' + SL + SL + bunnyCdn + SL + encodedFolder + SL;
+      try {
+        const res = await fetch(storageApi, {
+          headers: {
+            'AccessKey': bunnyKey,
+            'Accept': 'application/json'
+          }
+        });
+        if (res.ok) {
+          const items = await res.json();
+          const mp3s = (Array.isArray(items) ? items : [])
+            .filter(f => !f.IsDirectory && /\.mp3$/i.test(f.ObjectName || ''))
+            .sort((a, b) => (a.ObjectName || '').localeCompare((b.ObjectName || ''), undefined, { numeric: true }))
+            .map(f => cdnBase + encodeURIComponent(f.ObjectName));
+          if (mp3s.length) return mp3s;
+        }
+      } catch (e) {}
+    }
+
     return [];
   }
-
 
   return {
     sb,
