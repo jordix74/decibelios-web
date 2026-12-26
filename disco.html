@@ -196,7 +196,21 @@
       </div>
     </div>
   </div>
- 
+
+  <!-- MODAL AVISO PERSONALIZADO -->
+  <div id="dcg-alert-modal" class="dcg-modal-overlay" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dcg-modal-box" style="max-width:400px;">
+      <div class="dcg-modal-head">
+        <span id="dcg-alert-title">🔒 Descarga bloqueada</span>
+        <button type="button" class="dcg-top-btn" onclick="document.getElementById('dcg-alert-modal').classList.remove('open')">✕</button>
+      </div>
+      <div class="dcg-modal-body" style="text-align:center;padding:18px 16px;">
+        <p id="dcg-alert-msg" style="margin:0 0 16px 0;font-size:13.5px;color:#18181b;line-height:1.5;font-weight:600;"></p>
+        <button type="button" id="dcg-alert-ok" class="dcg-fa-bigbtn dcg-btn-yt" style="width:100%;justify-content:center;">Entendido</button>
+      </div>
+    </div>
+  </div>
+  
   <script>
     (async function() {
       const { user, profile } = await DCG.initSession();
@@ -514,18 +528,43 @@
           </section>
         `;
 
+               function mostrarAvisoModal(titulo, mensaje, alCerrar) {
+          document.getElementById('dcg-alert-title').textContent = titulo;
+          document.getElementById('dcg-alert-msg').innerHTML = mensaje;
+          const modal = document.getElementById('dcg-alert-modal');
+          const okBtn = document.getElementById('dcg-alert-ok');
+          okBtn.onclick = () => {
+            modal.classList.remove('open');
+            if (typeof alCerrar === 'function') alCerrar();
+          };
+          modal.classList.add('open');
+        }
+
         // Eventos de botones
         const lockedBtn = document.getElementById('dcg-locked-btn');
         if (lockedBtn) {
           lockedBtn.onclick = () => {
-            if (!user) { DCG.openAuthModal('login'); return; }
-            alert('Debes escribir "Muchas gracias" para desbloquear la descarga.');
-            const ta = document.getElementById('dcg-comm-text');
-            if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            if (!user) {
+              mostrarAvisoModal(
+                '🔒 Descarga exclusiva para miembros',
+                'Inicia sesión o regístrate gratis y escribe <strong>"Muchas gracias"</strong> para desbloquear la descarga.',
+                () => DCG.openAuthModal('login')
+              );
+              return;
+            }
+            mostrarAvisoModal(
+              '🔒 Descarga bloqueada',
+              'Debes escribir <strong>"Muchas gracias"</strong> en los comentarios para desbloquear la descarga.',
+              () => {
+                const ta = document.getElementById('dcg-comm-text');
+                if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+              }
+            );
           };
         }
 
-                       const openDlBtn = document.getElementById('dcg-open-dl-btn');
+
+     const openDlBtn = document.getElementById('dcg-open-dl-btn');
         if (openDlBtn) {
           openDlBtn.onclick = () => {
             const listEl = document.getElementById('dcg-dl-buttons-list');
@@ -592,14 +631,18 @@
           };
         }
 
-          const improveBtn = document.getElementById('dcg-improve-btn');
+    const improveBtn = document.getElementById('dcg-improve-btn');
         if (improveBtn) {
           improveBtn.onclick = () => {
             if (!canImprove) {
-              alert('No tienes permiso para publicar.');
-              if (!user) DCG.openAuthModal('login');
+              mostrarAvisoModal(
+                '⛔ Acceso restringido',
+                'No tienes permiso para publicar.',
+                () => { if (!user) DCG.openAuthModal('login'); }
+              );
               return;
             }
+
          const yaSubidos = calidadesDisponibles.map(c => c.formato.toUpperCase());
          const sel = document.getElementById('dcg-qual-format');
          Array.from(sel.options).forEach(opt => {
