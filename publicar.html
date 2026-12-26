@@ -499,9 +499,17 @@
         var tags = [artist, label, saga, yearTag, genres, styles].filter(Boolean).join(", ");
         getEl("dcg_tags_view").innerHTML = "<strong>Etiquetas clicables que se generar\u00e1n autom\u00e1ticamente:</strong> " + (DCG.esc(tags) || "Rellena los datos arriba...");
       }
-      if (editId) {
-        const { data: d } = await sb.from('discos').select('*').eq('id', editId).maybeSingle();
+            if (editId) {
+        const [{ data: d }, { data: dlEdit }] = await Promise.all([
+          sb.from('discos').select('id, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, fecha_completa, generos, estilos, saga, ref_discogs, tracklist, credits, notes, archive_url, link_youtube, link_discogs').eq('id', editId).maybeSingle(),
+          sb.rpc('obtener_descargas_disco', { p_disco_id: editId })
+        ]);
+        if (d && dlEdit) {
+          d.link_descarga = dlEdit.link_descarga || '';
+          d.enlaces_descarga = dlEdit.enlaces_descarga || {};
+        }
         if (d) {
+
           getEl("dcg_artist").value = d.artista || "";
           getEl("dcg_album").value = d.titulo || "";
           getEl("dcg_cover").value = d.portada || "";
@@ -614,7 +622,7 @@
             window.location.href = 'disco.html?id=' + editId;
           } else {
             payload.user_id = user.id;
-            const { data: created, error } = await sb.from('discos').insert(payload).select().single();
+            const { data: created, error } = await sb.from('discos').insert(payload).select('id').single();
             if (error) throw error;
             window.location.href = 'disco.html?id=' + created.id;
           }
