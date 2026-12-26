@@ -484,6 +484,9 @@
         var artist = limpiarGuionesExtremos(getEl("dcg_artist").value), album = limpiarGuionesExtremos(getEl("dcg_album").value), cover = getEl("dcg_cover").value.trim();
         var label = getEl("dcg_label").value.trim(), labelLogo = getEl("dcg_label_logo").value.trim(), saga = getEl("dcg_saga").value.trim() || detectarSagaAutomatica(album);
         var released = getEl("dcg_released").value.trim(), genres = getEl("dcg_genres").value.trim(), styles = getEl("dcg_styles").value.trim();
+        var mYearPrev = released.match(/\b(19\d{2}|20\d{2})\b/);
+        var yearTag = mYearPrev ? mYearPrev[1] : released;
+
         var prev = getEl("dcg_prev");
         prev.innerHTML = '<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;background:#f9f9f9;padding:12px;border:1px solid #ddd;border-radius:5px;">' +
           '<div style="display:flex;gap:14px;align-items:center;">' +
@@ -493,7 +496,7 @@
           '</div>' +
           (labelLogo && /^https?:\/\//i.test(labelLogo) ? '<img src="' + DCG.esc(labelLogo) + '" alt="Logo Sello" onerror="this.style.display=\'none\'" style="max-width:85px;max-height:46px;object-fit:contain;border:1px solid #e2e8f0;background:#fff;padding:4px;border-radius:4px;">' : '') +
         '</div>';
-        var tags = [artist, label, saga, released, genres, styles].filter(Boolean).join(", ");
+        var tags = [artist, label, saga, yearTag, genres, styles].filter(Boolean).join(", ");
         getEl("dcg_tags_view").innerHTML = "<strong>Etiquetas clicables que se generar\u00e1n autom\u00e1ticamente:</strong> " + (DCG.esc(tags) || "Rellena los datos arriba...");
       }
       if (editId) {
