@@ -11,7 +11,7 @@
   document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
 </script>
   <script src="config.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </head>
 <body>
   <div class="dcg-container">
@@ -36,12 +36,15 @@
         ]);
         const list = discos || [];
         const cList = comms || [];
-
+ 
         const topArtistas = {};
         const topAnios = {};
         const topSellos = {};
         const topFormatos = {};
+        const topCalidades = {};
+        let multiCalidadCount = 0;
         const topPaises = {};
+
         const topGeneros = {};
         const topEstilos = {};
         const topUploaders = {};
@@ -63,6 +66,14 @@
           if (fmt) {
             topFormatos[fmt] = (topFormatos[fmt] || 0) + 1;
           }
+          
+          const cals = DCG.obtenerCalidadesDisco(d);
+          if (cals.length > 1) multiCalidadCount++;
+         cals.forEach(c => {
+         const q = (c.formato || '').trim();
+         if (q) topCalidades[q] = (topCalidades[q] || 0) + 1;
+       });
+
           const pais = (d.pais || '').trim();
           if (pais) {
             topPaises[pais] = (topPaises[pais] || 0) + 1;
@@ -112,6 +123,7 @@
                 <div>• Con muestras de audio: <strong>${list.filter(d => d.archive_url).length}</strong></div>
                 <div>• Sellos distintos: <strong>${Object.keys(topSellos).length}</strong></div>
                 <div>• Países representados: <strong>${Object.keys(topPaises).length}</strong></div>
+                <div>• Con múltiples calidades: <strong>${multiCalidadCount}</strong></div>
               </div>
             </div>
             <div class="db-mod-card">
@@ -130,6 +142,10 @@
               <div class="db-mod-head"><span>FORMATOS</span><span class="db-mod-badge">Soporte</span></div>
               ${rankHtml(topFormatos)}
             </div>
+           <div class="db-mod-card">
+           <div class="db-mod-head"><span>CALIDADES DE AUDIO</span><span class="db-mod-badge">Bitrate / Lossless</span></div>
+           ${rankHtml(topCalidades)}
+           </div>
             <div class="db-mod-card">
               <div class="db-mod-head"><span>PAÍS DE EDICIÓN</span><span class="db-mod-badge">Origen</span></div>
               ${rankHtml(topPaises)}
