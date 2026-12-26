@@ -481,7 +481,7 @@
                 <button type="button" class="dcg-fa-smbtn" id="dcg-report-btn">⚠ Reportar</button>
                 ${(isAuthor || isStaff) ? `<a href="publicar.html?edit=${disco.id}" class="dcg-fa-smbtn">✏️ Editar</a>` : ''}
                 ${(isAuthor || isStaff) ? `<button type="button" class="dcg-fa-smbtn" style="color:#dc2626;" id="dcg-del-disco">🗑️ Borrar</button>` : ''}
-                ${canImprove ? `<button type="button" class="dcg-fa-smbtn" style="color:#047857;border-color:#a7f3d0;background:#ecfdf5;" id="dcg-improve-btn">⬆️ Mejorar calidad</button>` : ''}
+              <button type="button" class="dcg-fa-smbtn" style="color:#047857;border-color:#a7f3d0;background:#ecfdf5;" id="dcg-improve-btn">⬆️ Mejorar calidad</button>
               </div>
 
               <div class="dcg-fa-actright">
@@ -532,9 +532,14 @@
           };
         }
 
-  const improveBtn = document.getElementById('dcg-improve-btn');
-     if (improveBtn) {
-       improveBtn.onclick = () => {
+          const improveBtn = document.getElementById('dcg-improve-btn');
+        if (improveBtn) {
+          improveBtn.onclick = () => {
+            if (!canImprove) {
+              alert('No tienes permiso para publicar.');
+              if (!user) DCG.openAuthModal('login');
+              return;
+            }
          const yaSubidos = calidadesDisponibles.map(c => c.formato.toUpperCase());
          const sel = document.getElementById('dcg-qual-format');
          Array.from(sel.options).forEach(opt => {
