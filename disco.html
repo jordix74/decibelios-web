@@ -11,7 +11,7 @@
     document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
   </script>
   <script src="config.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
   <style>
     .dcg-fa-sheet { background: #fff; border: 1px solid #d4d4d4; border-top: none; padding: 18px 20px; }
     .dcg-fa-topgrid { display: grid; grid-template-columns: 185px 1fr 90px; gap: 18px; align-items: start; padding-bottom: 16px; border-bottom: 1px solid #e4e4e7; }
@@ -152,6 +152,47 @@
       <div id="dcg-vid-frame" class="dcg-vid-frame"></div>
     </div>
     </div>
+
+    <!-- MODAL MEJORAR CALIDAD -->
+  <div id="dcg-quality-modal" class="dcg-modal-overlay" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dcg-modal-box" style="max-width:440px;">
+      <div class="dcg-modal-head">
+        <span>⬆️ Mejorar calidad del disco</span>
+        <button type="button" class="dcg-top-btn" onclick="document.getElementById('dcg-quality-modal').classList.remove('open')">✕</button>
+      </div>
+      <form class="dcg-modal-body" id="dcg-quality-form">
+        <div class="dcg-field">
+          <label>Selecciona el formato de audio</label>
+          <select id="dcg-qual-format" required style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:4px;font-weight:700;">
+            <option value="FLAC">FLAC (Lossless 16-bit)</option>
+            <option value="HI-RES">HI-RES (24-bit / 96kHz+)</option>
+            <option value="WAV">WAV (Sin compresión)</option>
+            <option value="MP3 320 kbps">MP3 320 kbps</option>
+          </select>
+        </div>
+        <div class="dcg-field">
+          <label>Pega la URL del enlace de descarga del archivo</label>
+          <input type="url" id="dcg-qual-url" required placeholder="https://mega.nz..." style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:4px;">
+        </div>
+        <div id="dcg-qual-status" style="font-size:12px;font-weight:700;color:#dc2626;margin-bottom:8px;"></div>
+        <button type="submit" class="dcg-fa-bigbtn dcg-btn-dl-open" style="width:100%;justify-content:center;">Guardar nueva calidad</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DESCARGAR FORMATOS -->
+  <div id="dcg-dl-modal" class="dcg-modal-overlay" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="dcg-modal-box" style="max-width:420px;">
+      <div class="dcg-modal-head">
+        <span>🔓 Selecciona el formato de descarga</span>
+        <button type="button" class="dcg-top-btn" onclick="document.getElementById('dcg-dl-modal').classList.remove('open')">✕</button>
+      </div>
+      <div class="dcg-modal-body">
+        <p style="margin:0 0 12px 0;font-size:12px;color:#52525b;">Este disco está disponible en los siguientes formatos:</p>
+        <div id="dcg-dl-buttons-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
  
   <script>
     (async function() {
@@ -330,8 +371,10 @@
           ${totalDur ? `<div class="dcg-fa-totaldur"><span>Duración total:</span><span>${totalDur}</span></div>` : ''}
         ` : '';
 
+                const calidadesDisponibles = DCG.obtenerCalidadesDisco(disco);
+        const canImprove = user && (isAuthor || isStaff || profile?.role === 'colaborador');
         const dlButtonHtml = unlocked
-          ? `<a href="${DCG.esc(disco.link_descarga)}" target="_blank" rel="noopener noreferrer" class="dcg-fa-bigbtn dcg-btn-dl-open">🔓 Descargar</a>`
+          ? `<button type="button" id="dcg-open-dl-btn" class="dcg-fa-bigbtn dcg-btn-dl-open">🔓 Descargar</button>`
           : `<button type="button" class="dcg-fa-bigbtn dcg-btn-dl-lock" id="dcg-locked-btn">🔒 Descargar</button>`;
         const commentsHtml = allComm.map(c => {
           const cLikes = commLikes.filter(l => l.comment_id === c.id);
@@ -413,7 +456,10 @@
               </div>
               <div class="dcg-fa-sidebox">
                 ${tipoBoxHtml(disco.tipo_ripeo)}
-                <div class="dcg-fa-pillstat">${calidadPillText(disco.bitrate)}</div>
+                ${calidadesDisponibles.map((c, idx) => {
+                  const extraStyle = idx > 0 ? 'background:#ecfdf5;border-color:#a7f3d0;color:#047857;' : '';
+                  return `<div class="dcg-fa-pillstat" style="${extraStyle}" title="${DCG.esc(c.formato)}">${calidadPillText(c.formato)}</div>`;
+                }).join('')}
                 <div class="dcg-fa-pillstat comm">${allComm.length}</div>
                 <button type="button" id="dcg-like-btn" class="dcg-fa-pillstat like ${myLike ? 'active' : ''}">${likesCount || 0} 👍</button>
                 ${logoSelloHtml}
@@ -433,7 +479,9 @@
                 <button type="button" class="dcg-fa-smbtn" id="dcg-report-btn">⚠ Reportar</button>
                 ${(isAuthor || isStaff) ? `<a href="publicar.html?edit=${disco.id}" class="dcg-fa-smbtn">✏️ Editar</a>` : ''}
                 ${(isAuthor || isStaff) ? `<button type="button" class="dcg-fa-smbtn" style="color:#dc2626;" id="dcg-del-disco">🗑️ Borrar</button>` : ''}
+                ${canImprove ? `<button type="button" class="dcg-fa-smbtn" style="color:#047857;border-color:#a7f3d0;background:#ecfdf5;" id="dcg-improve-btn">⬆️ Mejorar calidad</button>` : ''}
               </div>
+
               <div class="dcg-fa-actright">
                 ${disco.link_youtube ? `<button type="button" id="dcg-video-btn" data-url="${DCG.esc(disco.link_youtube)}" data-title="${DCG.esc(disco.artista + ' - ' + disco.titulo)}" class="dcg-fa-bigbtn dcg-btn-yt">▶ Ver video</button>` : ''}
                 ${dlButtonHtml}
@@ -460,6 +508,77 @@
             alert('Debes escribir "Muchas gracias" para desbloquear la descarga.');
             const ta = document.getElementById('dcg-comm-text');
             if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+          };
+        }
+
+                const openDlBtn = document.getElementById('dcg-open-dl-btn');
+        if (openDlBtn) {
+          openDlBtn.onclick = () => {
+            const listEl = document.getElementById('dcg-dl-buttons-list');
+            listEl.innerHTML = calidadesDisponibles.map((c, idx) => {
+              const btnBg = idx === 0 ? '#0284c7' : '#047857';
+              const autorTag = c.autor ? `<span style="font-size:10.5px;font-weight:400;opacity:0.9;margin-left:6px;">(por ${DCG.esc(c.autor)})</span>` : '';
+              return `
+                <a href="${DCG.esc(c.url)}" target="_blank" rel="noopener noreferrer"
+                   style="display:flex;align-items:center;justify-content:center;padding:10px 14px;background:${btnBg};color:#ffffff;font-weight:800;font-size:13px;border-radius:5px;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.15);"
+                   onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                  ⬇️ Descargar en ${DCG.esc(c.formato)} ${autorTag}
+                </a>
+              `;
+            }).join('');
+            document.getElementById('dcg-dl-modal').classList.add('open');
+          };
+        }
+
+        const improveBtn = document.getElementById('dcg-improve-btn');
+        if (improveBtn) {
+          improveBtn.onclick = () => {
+            document.getElementById('dcg-qual-url').value = '';
+            document.getElementById('dcg-qual-status').textContent = '';
+            document.getElementById('dcg-quality-modal').classList.add('open');
+          };
+        }
+
+        const qualForm = document.getElementById('dcg-quality-form');
+        if (qualForm) {
+          qualForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const statusEl = document.getElementById('dcg-qual-status');
+            const fmt = document.getElementById('dcg-qual-format').value.trim();
+            const url = document.getElementById('dcg-qual-url').value.trim();
+            if (!fmt || !url) return;
+
+            statusEl.style.color = '#52525b';
+            statusEl.textContent = 'Guardando calidad...';
+
+            let actuales = disco.enlaces_descarga;
+            if (typeof actuales === 'string') {
+              try { actuales = JSON.parse(actuales); } catch (err) { actuales = {}; }
+            }
+            if (!actuales || typeof actuales !== 'object') actuales = {};
+
+            const nuevosEnlaces = {
+              ...actuales,
+              [fmt]: {
+                url,
+                autor: profile?.username || 'Colaborador'
+              }
+            };
+
+            const { error: upErr } = await sb
+              .from('discos')
+              .update({ enlaces_descarga: nuevosEnlaces })
+              .eq('id', discoId);
+
+            if (upErr) {
+              statusEl.style.color = '#dc2626';
+              statusEl.textContent = 'Error al guardar: ' + upErr.message;
+              return;
+            }
+
+            disco.enlaces_descarga = nuevosEnlaces;
+            document.getElementById('dcg-quality-modal').classList.remove('open');
+            renderFull();
           };
         }
 
