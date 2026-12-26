@@ -11,7 +11,7 @@
     document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
   </script>
   <script src="config.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
   <style>
     #dcg-gen-app { font-family: Arial, sans-serif; color: #222; }
     #dcg-gen-app * { box-sizing: border-box; }
@@ -143,7 +143,7 @@
                 </select>
               </div>
               <div class="dcg-gen-fg">
-                <label>Bitrate / Calidad MP3 (Columna Bitrate)</label>
+                <label>Calidad / Formato de Audio (Columna Calidad)</label>
                 <select id="dcg_quality">
                   <option value="MP3 320 kbps">MP3 320 kbps</option>
                   <option value="MP3 256 kbps">MP3 256 kbps</option>
@@ -151,9 +151,11 @@
                   <option value="MP3 VBR">MP3 VBR</option>
                   <option value="FLAC Lossless">FLAC Lossless</option>
                   <option value="WAV">WAV</option>
+                  <option value="AIFF">AIFF</option>
                   <option value="Hi-Res 24 Bit">Hi-Res 24 Bit</option>
                 </select>
               </div>
+
               <div class="dcg-gen-fg"><label>País</label><input type="text" id="dcg_country"></div>
               <div class="dcg-gen-fg"><label>Fecha de publicación</label><input type="text" id="dcg_released"></div>
               <div class="dcg-gen-fg"><label>Géneros (separados por coma)</label><input type="text" id="dcg_genres"></div>
