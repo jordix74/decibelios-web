@@ -529,14 +529,25 @@
           };
         }
 
-        const improveBtn = document.getElementById('dcg-improve-btn');
-        if (improveBtn) {
-          improveBtn.onclick = () => {
-            document.getElementById('dcg-qual-url').value = '';
-            document.getElementById('dcg-qual-status').textContent = '';
-            document.getElementById('dcg-quality-modal').classList.add('open');
-          };
-        }
+  const improveBtn = document.getElementById('dcg-improve-btn');
+     if (improveBtn) {
+       improveBtn.onclick = () => {
+         const yaSubidos = calidadesDisponibles.map(c => c.formato.toUpperCase());
+         const sel = document.getElementById('dcg-qual-format');
+         Array.from(sel.options).forEach(opt => {
+           const existe = yaSubidos.some(f => f.includes(opt.value.toUpperCase()));
+           opt.disabled = existe;
+           opt.hidden = existe;
+         });
+         const primeraLibre = Array.from(sel.options).find(o => !o.disabled);
+         if (primeraLibre) sel.value = primeraLibre.value;
+
+         document.getElementById('dcg-qual-url').value = '';
+         document.getElementById('dcg-qual-status').textContent = '';
+         document.getElementById('dcg-quality-modal').classList.add('open');
+       };
+     }
+
 
         const qualForm = document.getElementById('dcg-quality-form');
         if (qualForm) {
