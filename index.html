@@ -268,12 +268,12 @@
                       : '<span style="font-size:11px;color:#52525b;">—</span>')}
               </td>
             <td style="text-align:center;${rowBg}">
-                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
                   ${DCG.obtenerCalidadesDisco(d).map((c, idx) => {
                     const extraStyle = idx > 0
                       ? 'background:#ecfdf5;color:#047857;border-color:#a7f3d0;'
                       : '';
-                    return `<span class="dcg-bitrate-pill" style="${extraStyle}">${DCG.esc(c.formato)}</span>`;
+                    return `<span class="dcg-bitrate-pill" style="font-size:10px;padding:1px 6px;line-height:1.25;${extraStyle}">${DCG.esc(c.formato)}</span>`;
                   }).join('')}
                 </div>
               </td>
