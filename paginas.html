@@ -31,8 +31,8 @@
       if (view === 'estadisticas') {
         document.title = 'Estadísticas del Catálogo — DECIBELIOS';
         const [{ data: discos }, { data: comms }] = await Promise.all([
-          sb.from('discos').select('*, profiles:user_id(username)'),
-          sb.from('comments').select('id, user_id, profiles:user_id(username)')
+        sb.from('discos').select('id, artista, titulo, sello, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, generos, estilos, archive_url, user_id, profiles:user_id(username)'),
+        sb.from('comments').select('id, user_id, profiles:user_id(username)')
         ]);
         const list = discos || [];
         const cList = comms || [];
