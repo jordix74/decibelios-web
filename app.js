@@ -1101,19 +1101,19 @@ window.DCG = (function() {
     return data.publicUrl;
   }
 
-  function obtenerCalidadesDisco(disco) {
+    function obtenerCalidadesDisco(disco) {
     const lista = [];
     const vistos = new Set();
 
     // 1. Formato principal original (bitrate + link_descarga)
     const fmtBase = (disco.bitrate || 'MP3 320 kbps').trim();
     const urlBase = (disco.link_descarga || '').trim();
-    if (urlBase) {
+    if (fmtBase) {
       lista.push({ formato: fmtBase, url: urlBase, autor: '' });
       vistos.add(fmtBase.toUpperCase());
     }
 
-    // 2. Formatos extra guardados en enlaces_descarga (jsonb)
+    // 2. Formatos extra guardados en enlaces_descarga (cuando el disco está desbloqueado)
     let extras = disco.enlaces_descarga;
     if (typeof extras === 'string') {
       try { extras = JSON.parse(extras); } catch (e) { extras = {}; }
@@ -1123,20 +1123,27 @@ window.DCG = (function() {
         const cleanFmt = String(fmt || '').trim();
         const url = typeof val === 'string' ? val.trim() : (val?.url || '').trim();
         const autor = typeof val === 'object' && val?.autor ? String(val.autor).trim() : '';
-        if (cleanFmt && url && !vistos.has(cleanFmt.toUpperCase())) {
+        if (cleanFmt && !vistos.has(cleanFmt.toUpperCase())) {
           lista.push({ formato: cleanFmt, url, autor });
           vistos.add(cleanFmt.toUpperCase());
         }
       });
     }
 
-    // Si el disco aún no tuviera link_descarga pero sí bitrate
-    if (!lista.length && fmtBase) {
-      lista.push({ formato: fmtBase, url: '', autor: '' });
+    // 3. Nombres públicos desde formatos_disponibles (cuando las URLs están ocultas)
+    if (Array.isArray(disco.formatos_disponibles)) {
+      disco.formatos_disponibles.forEach(fmt => {
+        const cleanFmt = String(fmt || '').trim();
+        if (cleanFmt && !vistos.has(cleanFmt.toUpperCase())) {
+          lista.push({ formato: cleanFmt, url: '', autor: '' });
+          vistos.add(cleanFmt.toUpperCase());
+        }
+      });
     }
 
     return lista;
   }
+
   
    async function resolverMuestrasMP3(disco) {
     const rawIn = (disco.archive_url || '').trim();
