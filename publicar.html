@@ -179,10 +179,20 @@
             <h3 class="dcg-gen-h3">Multimedia y Enlaces</h3>
             <div class="dcg-gen-grid">
               <div class="dcg-gen-fg dcg-gen-full"><label>URL de GitHub (carpeta) o Archive.org (Muestras MP3 - activa reproductor automático)</label><input type="text" id="dcg_archive" placeholder="https://..."></div>
-              <div class="dcg-gen-fg"><label>Vídeo YouTube o Spotify</label><input type="text" id="dcg_media" placeholder="https://..."></div>
-              <div class="dcg-gen-fg"><label>Enlace de Descarga *</label><input type="text" id="dcg_dl_url" placeholder="https://..."></div>
+                            <div class="dcg-gen-fg dcg-gen-full"><label>Vídeo YouTube o Spotify</label><input type="text" id="dcg_media" placeholder="https://..."></div>
               <div class="dcg-gen-fg"><label>Código Discogs</label><input type="text" id="dcg_did" placeholder="[r123456]"></div>
               <div class="dcg-gen-fg"><label>Enlace a Discogs</label><input type="text" id="dcg_durl" placeholder="https://..."></div>
+
+              <div class="dcg-gen-fg dcg-gen-full" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;padding:12px;margin-top:4px;">
+                <label style="font-size:13px;color:#0f172a;margin-bottom:8px;">Enlaces de Descarga por Formato * (Rellena al menos uno)</label>
+                <div class="dcg-gen-grid">
+                  <div class="dcg-gen-fg"><label>URL Descarga MP3 (320 kbps):</label><input type="text" id="dcg_dl_mp3" placeholder="https://..."></div>
+                  <div class="dcg-gen-fg"><label>URL Descarga FLAC:</label><input type="text" id="dcg_dl_flac" placeholder="https://..."></div>
+                  <div class="dcg-gen-fg"><label>URL Descarga HI-RES (24 Bit):</label><input type="text" id="dcg_dl_hires" placeholder="https://..."></div>
+                  <div class="dcg-gen-fg"><label>URL Descarga WAV:</label><input type="text" id="dcg_dl_wav" placeholder="https://..."></div>
+                  <div class="dcg-gen-fg"><label>URL Descarga AIFF:</label><input type="text" id="dcg_dl_aiff" placeholder="https://..."></div>
+                </div>
+              </div>
             </div>
           </div>
           <div class="dcg-gen-box">
@@ -395,7 +405,7 @@
         generarFicha();
       };
 
-      var ids = ["dcg_artist","dcg_album","dcg_cover","dcg_label","dcg_label_logo","dcg_catno","dcg_saga","dcg_format","dcg_source_type","dcg_quality","dcg_country","dcg_released","dcg_genres","dcg_styles","dcg_credits","dcg_notes","dcg_archive","dcg_media","dcg_dl_url","dcg_did","dcg_durl"];
+      var ids = ["dcg_artist","dcg_album","dcg_cover","dcg_label","dcg_label_logo","dcg_catno","dcg_saga","dcg_format","dcg_source_type","dcg_quality","dcg_country","dcg_released","dcg_genres","dcg_styles","dcg_credits","dcg_notes","dcg_archive","dcg_media","dcg_dl_mp3","dcg_dl_flac","dcg_dl_hires","dcg_dl_wav","dcg_dl_aiff","dcg_did","dcg_durl"];
       for (var i = 0; i < ids.length; i++) { getEl(ids.slice(i, i + 1).shift()).oninput = generarFicha; }
 
       function limpiarGuionesExtremos(str) { return (str || "").replace(/^[\s-\u2013\u2014]+|[\s-\u2013\u2014]+$/g, "").trim(); }
@@ -508,7 +518,16 @@
           getEl("dcg_notes").value = d.notes || "";
           getEl("dcg_archive").value = d.archive_url || "";
           getEl("dcg_media").value = d.link_youtube || "";
-          getEl("dcg_dl_url").value = d.link_descarga || "";
+          const cals = DCG.obtenerCalidadesDisco(d);
+          cals.forEach(c => {
+            const f = c.formato.toUpperCase();
+            if (f.includes('MP3') && c.url) getEl("dcg_dl_mp3").value = c.url;
+            else if (f.includes('FLAC') && c.url) getEl("dcg_dl_flac").value = c.url;
+            else if ((f.includes('HI-RES') || f.includes('24 BIT')) && c.url) getEl("dcg_dl_hires").value = c.url;
+            else if (f.includes('WAV') && c.url) getEl("dcg_dl_wav").value = c.url;
+            else if (f.includes('AIFF') && c.url) getEl("dcg_dl_aiff").value = c.url;
+          });
+
           getEl("dcg_did").value = d.ref_discogs || "";
           getEl("dcg_durl").value = d.link_discogs || "";
           if (d.tracklist) {
@@ -522,12 +541,28 @@
 
       getEl("dcg_btnPublish").onclick = async function() {
         var btn = this, status = getEl("dcg_status");
-        var artist = limpiarGuionesExtremos(getEl("dcg_artist").value);
+                var artist = limpiarGuionesExtremos(getEl("dcg_artist").value);
         var album = limpiarGuionesExtremos(getEl("dcg_album").value);
-        var cover = getEl("dcg_cover").value.trim(), dlUrl = getEl("dcg_dl_url").value.trim();
-        if (!artist || !album || !cover || !dlUrl) {
-          status.style.color = "#d92323"; status.textContent = "Por favor, rellena al menos Artista, T\u00edtulo, Portada y Enlace de Descarga."; return;
+        var cover = getEl("dcg_cover").value.trim();
+
+        var formatosEntrados = [
+          { fmt: getEl("dcg_quality").value.toUpperCase().includes('MP3') ? getEl("dcg_quality").value : 'MP3 320 kbps', url: getEl("dcg_dl_mp3").value.trim() },
+          { fmt: 'FLAC', url: getEl("dcg_dl_flac").value.trim() },
+          { fmt: 'HI-RES', url: getEl("dcg_dl_hires").value.trim() },
+          { fmt: 'WAV', url: getEl("dcg_dl_wav").value.trim() },
+          { fmt: 'AIFF', url: getEl("dcg_dl_aiff").value.trim() }
+        ].filter(x => x.url);
+
+        if (!artist || !album || !cover || !formatosEntrados.length) {
+          status.style.color = "#d92323"; status.textContent = "Por favor, rellena al menos Artista, T\u00edtulo, Portada y una URL de Descarga."; return;
         }
+
+        var principal = formatosEntrados[0];
+        var extrasObj = {};
+        var nombreAutor = profile?.username || 'Colaborador';
+        formatosEntrados.slice(1).forEach(item => {
+          extrasObj[item.fmt] = { url: item.url, autor: nombreAutor };
+        });
         btn.disabled = true; status.style.color = "#0056b3"; status.textContent = "Guardando disco en el cat\u00e1logo...";
 
         var label = getEl("dcg_label").value.trim(), catno = getEl("dcg_catno").value.trim();
@@ -551,7 +586,7 @@
           logo_sello: labelLogo,
           formato_fisico: getEl("dcg_format").value.trim(),
           tipo_ripeo: getEl("dcg_source_type").value,
-          bitrate: getEl("dcg_quality").value,
+          bitrate: principal.fmt,
           pais: getEl("dcg_country").value.trim(),
           anio: yearOnly,
           fecha_completa: released,
@@ -563,7 +598,8 @@
           credits: getEl("dcg_credits").value.trim(),
           notes: getEl("dcg_notes").value.trim(),
           archive_url: normalizarUrlAudio(getEl("dcg_archive").value),
-          link_descarga: dlUrl,
+          link_descarga: principal.url,
+          enlaces_descarga: extrasObj,
           link_youtube: getEl("dcg_media").value.trim(),
           link_discogs: getEl("dcg_durl").value.trim()
         };
