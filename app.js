@@ -1101,6 +1101,43 @@ window.DCG = (function() {
     return data.publicUrl;
   }
 
+  function obtenerCalidadesDisco(disco) {
+    const lista = [];
+    const vistos = new Set();
+
+    // 1. Formato principal original (bitrate + link_descarga)
+    const fmtBase = (disco.bitrate || 'MP3 320 kbps').trim();
+    const urlBase = (disco.link_descarga || '').trim();
+    if (urlBase) {
+      lista.push({ formato: fmtBase, url: urlBase, autor: '' });
+      vistos.add(fmtBase.toUpperCase());
+    }
+
+    // 2. Formatos extra guardados en enlaces_descarga (jsonb)
+    let extras = disco.enlaces_descarga;
+    if (typeof extras === 'string') {
+      try { extras = JSON.parse(extras); } catch (e) { extras = {}; }
+    }
+    if (extras && typeof extras === 'object') {
+      Object.entries(extras).forEach(([fmt, val]) => {
+        const cleanFmt = String(fmt || '').trim();
+        const url = typeof val === 'string' ? val.trim() : (val?.url || '').trim();
+        const autor = typeof val === 'object' && val?.autor ? String(val.autor).trim() : '';
+        if (cleanFmt && url && !vistos.has(cleanFmt.toUpperCase())) {
+          lista.push({ formato: cleanFmt, url, autor });
+          vistos.add(cleanFmt.toUpperCase());
+        }
+      });
+    }
+
+    // Si el disco aún no tuviera link_descarga pero sí bitrate
+    if (!lista.length && fmtBase) {
+      lista.push({ formato: fmtBase, url: '', autor: '' });
+    }
+
+    return lista;
+  }
+  
    async function resolverMuestrasMP3(disco) {
     const rawIn = (disco.archive_url || '').trim();
     const rows = (disco.tracklist || '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -1225,7 +1262,9 @@ window.DCG = (function() {
     hideLoader,
     uploadOptimizedImage,
     resolverMuestrasMP3,
+    obtenerCalidadesDisco,
     getUser: () => currentUser,
+
     getProfile: () => currentProfile
   };
 })();
