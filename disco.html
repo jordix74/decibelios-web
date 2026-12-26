@@ -211,7 +211,9 @@
       }
 
       const sb = DCG.sb;
-      const { data: disco, error } = await sb.from('discos').select('*, profiles:user_id(username, role)').eq('id', discoId).maybeSingle();
+      const COLS_PUBLICAS = 'id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, pais, anio, fecha_completa, generos, estilos, saga, ref_discogs, tracklist, credits, notes, archive_url, link_youtube, link_discogs';
+      const { data: disco, error } = await sb.from('discos').select(`${COLS_PUBLICAS}, profiles:user_id(username, role)`).eq('id', discoId).maybeSingle();
+
       if (error || !disco) {
         mount.innerHTML = '<div class="dcg-fa-sheet">No se encontró este disco.</div>';
         return;
@@ -375,11 +377,20 @@
           ${totalDur ? `<div class="dcg-fa-totaldur"><span>Duración total:</span><span>${totalDur}</span></div>` : ''}
         ` : '';
 
-                const calidadesDisponibles = DCG.obtenerCalidadesDisco(disco);
+        if (unlocked && !disco.link_descarga) {
+          const { data: dlSec } = await sb.rpc('obtener_descargas_disco', { p_disco_id: discoId });
+          if (dlSec) {
+            disco.link_descarga = dlSec.link_descarga || '';
+            disco.enlaces_descarga = dlSec.enlaces_descarga || {};
+          }
+        }
+
+        const calidadesDisponibles = DCG.obtenerCalidadesDisco(disco);
         const canImprove = user && (isAuthor || isStaff || profile?.role === 'colaborador');
         const dlButtonHtml = unlocked
           ? `<button type="button" id="dcg-open-dl-btn" class="dcg-fa-bigbtn dcg-btn-dl-open">🔓 Descargar</button>`
           : `<button type="button" class="dcg-fa-bigbtn dcg-btn-dl-lock" id="dcg-locked-btn">🔒 Descargar</button>`;
+
         const commentsHtml = allComm.map(c => {
           const cLikes = commLikes.filter(l => l.comment_id === c.id);
           const myCommLike = user ? cLikes.find(l => l.user_id === user.id) : null;
