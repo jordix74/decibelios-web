@@ -513,21 +513,66 @@
           };
         }
 
-                const openDlBtn = document.getElementById('dcg-open-dl-btn');
+                       const openDlBtn = document.getElementById('dcg-open-dl-btn');
         if (openDlBtn) {
           openDlBtn.onclick = () => {
             const listEl = document.getElementById('dcg-dl-buttons-list');
+            const myUsername = (profile?.username || '').toLowerCase();
+
             listEl.innerHTML = calidadesDisponibles.map((c, idx) => {
               const btnBg = idx === 0 ? '#0284c7' : '#047857';
               const autorTag = c.autor ? `<span style="font-size:10.5px;font-weight:400;opacity:0.9;margin-left:6px;">(por ${DCG.esc(c.autor)})</span>` : '';
+              const canDelFormat = idx > 0 && user && (isStaff || isAuthor || (c.autor && c.autor.toLowerCase() === myUsername));
+
               return `
-                <a href="${DCG.esc(c.url)}" target="_blank" rel="noopener noreferrer"
-                   style="display:flex;align-items:center;justify-content:center;padding:10px 14px;background:${btnBg};color:#ffffff;font-weight:800;font-size:13px;border-radius:5px;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.15);"
-                   onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                  ⬇️ Descargar en ${DCG.esc(c.formato)} ${autorTag}
-                </a>
+                <div style="display:flex;align-items:stretch;gap:6px;">
+                  <a href="${DCG.esc(c.url)}" target="_blank" rel="noopener noreferrer"
+                     style="flex:1;display:flex;align-items:center;justify-content:center;padding:10px 14px;background:${btnBg};color:#ffffff;font-weight:800;font-size:13px;border-radius:5px;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.15);"
+                     onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                    ⬇️ Descargar en ${DCG.esc(c.formato)} ${autorTag}
+                  </a>
+                  ${canDelFormat ? `
+                    <button type="button" class="dcg-del-qual-btn" data-fmt="${DCG.esc(c.formato)}" title="Eliminar formato ${DCG.esc(c.formato)}"
+                            style="background:#dc2626;color:#ffffff;border:none;border-radius:5px;padding:0 12px;font-size:14px;cursor:pointer;font-weight:800;">
+                      🗑️
+                    </button>
+                  ` : ''}
+                </div>
               `;
             }).join('');
+
+            listEl.querySelectorAll('.dcg-del-qual-btn').forEach(btn => {
+              btn.onclick = async () => {
+                const fmtToRemove = btn.dataset.fmt;
+                if (!confirm(`¿Eliminar el enlace en formato "${fmtToRemove}" de este disco?`)) return;
+
+                btn.disabled = true;
+                let actuales = disco.enlaces_descarga;
+                if (typeof actuales === 'string') {
+                  try { actuales = JSON.parse(actuales); } catch (err) { actuales = {}; }
+                }
+                if (!actuales || typeof actuales !== 'object') actuales = {};
+
+                const nuevosEnlaces = { ...actuales };
+                delete nuevosEnlaces[fmtToRemove];
+
+                const { error: delErr } = await sb
+                  .from('discos')
+                  .update({ enlaces_descarga: nuevosEnlaces })
+                  .eq('id', discoId);
+
+                if (delErr) {
+                  alert('Error al eliminar la calidad: ' + delErr.message);
+                  btn.disabled = false;
+                  return;
+                }
+
+                disco.enlaces_descarga = nuevosEnlaces;
+                document.getElementById('dcg-dl-modal').classList.remove('open');
+                renderFull();
+              };
+            });
+
             document.getElementById('dcg-dl-modal').classList.add('open');
           };
         }
