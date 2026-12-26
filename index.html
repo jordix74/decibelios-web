@@ -106,7 +106,7 @@
       let commentsByDisco = {};
 
       const [{ data: discos }, { data: comments }, { data: latestUsers, count: usersCount }] = await Promise.all([
-        sb.from('discos').select('*, profiles:user_id(username)').order('id', { ascending: false }),
+        sb.from('discos').select('id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, generos, estilos, saga, archive_url, link_youtube, profiles:user_id(username)').order('id', { ascending: false }),
         sb.from('comments').select('id, disco_id, user_id, created_at, discos:disco_id(artista, titulo), profiles:user_id(username, avatar_url)').order('id', { ascending: false }),
         sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false })
       ]);
