@@ -11,7 +11,7 @@
   document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
 </script>
   <script src="config.js"></script>
- <script src="app.js?v=2"></script>
+ <script src="app.js?v=3"></script>
 </head>
 <body>
   <div class="dcg-container">
@@ -267,9 +267,17 @@
                       ? `<a href="#" onclick="event.preventDefault();DCGFilterByTag('${selloEsc}');" style="font-size:11px;color:#52525b;font-weight:700;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#52525b'">${DCG.esc(selloSolo)}</a>`
                       : '<span style="font-size:11px;color:#52525b;">—</span>')}
               </td>
-              <td style="text-align:center;${rowBg}">
-                <span class="dcg-bitrate-pill">${DCG.esc(d.bitrate || 'MP3 320 kbps')}</span>
+            <td style="text-align:center;${rowBg}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                  ${DCG.obtenerCalidadesDisco(d).map((c, idx) => {
+                    const extraStyle = idx > 0
+                      ? 'background:#ecfdf5;color:#047857;border-color:#a7f3d0;'
+                      : '';
+                    return `<span class="dcg-bitrate-pill" style="${extraStyle}">${DCG.esc(c.formato)}</span>`;
+                  }).join('')}
+                </div>
               </td>
+
               <td style="text-align:center;${rowBg}">
                 <a href="paginas.html?v=perfil&u=${encodeURIComponent(uploaderName)}" class="dcg-uploader-link">${DCG.esc(uploaderName)}</a>
               </td>
