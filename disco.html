@@ -477,7 +477,6 @@
 
             <div class="dcg-fa-actionbar">
               <div class="dcg-fa-actleft">
-                <button type="button" class="dcg-fa-smbtn" id="dcg-copy-ref">Copiar</button>
                 <button type="button" class="dcg-fa-smbtn" id="dcg-share-btn">Compartir</button>
                 <button type="button" class="dcg-fa-smbtn" id="dcg-report-btn">⚠ Reportar</button>
                 ${(isAuthor || isStaff) ? `<a href="publicar.html?edit=${disco.id}" class="dcg-fa-smbtn">✏️ Editar</a>` : ''}
@@ -652,11 +651,6 @@
             DCG_openVideoModal(videoBtn.dataset.url, videoBtn.dataset.title);
           };
         }
-
-        document.getElementById('dcg-copy-ref').onclick = () => {
-          navigator.clipboard.writeText(disco.ref_discogs || `${disco.artista} - ${disco.titulo}`);
-          alert('Referencia copiada al portapapeles.');
-        };
 
         document.getElementById('dcg-share-btn').onclick = () => {
           navigator.clipboard.writeText(window.location.href);
