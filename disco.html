@@ -210,9 +210,10 @@
         return;
       }
 
-      const sb = DCG.sb;
-      const COLS_PUBLICAS = 'id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, pais, anio, fecha_completa, generos, estilos, saga, ref_discogs, tracklist, credits, notes, archive_url, link_youtube, link_discogs';
+     const sb = DCG.sb;
+      const COLS_PUBLICAS = 'id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, fecha_completa, generos, estilos, saga, ref_discogs, tracklist, credits, notes, archive_url, link_youtube, link_discogs';
       const { data: disco, error } = await sb.from('discos').select(`${COLS_PUBLICAS}, profiles:user_id(username, role)`).eq('id', discoId).maybeSingle();
+
 
       if (error || !disco) {
         mount.innerHTML = '<div class="dcg-fa-sheet">No se encontró este disco.</div>';
@@ -567,18 +568,21 @@
                 const nuevosEnlaces = { ...actuales };
                 delete nuevosEnlaces[fmtToRemove];
 
-                const { error: delErr } = await sb
-                  .from('discos')
-                  .update({ enlaces_descarga: nuevosEnlaces })
-                  .eq('id', discoId);
+              const { error: delErr } = await sb.rpc('gestionar_calidad_disco', {
+                  p_disco_id: discoId,
+                  p_accion: 'delete',
+                  p_formato: fmtToRemove
+                });
 
                 if (delErr) {
                   alert('Error al eliminar la calidad: ' + delErr.message);
                   btn.disabled = false;
                   return;
                 }
-
-                disco.enlaces_descarga = nuevosEnlaces;
+                               if (disco.enlaces_descarga) delete disco.enlaces_descarga[fmtToRemove];
+                if (Array.isArray(disco.formatos_disponibles)) {
+                  disco.formatos_disponibles = disco.formatos_disponibles.filter(f => f !== fmtToRemove);
+                }
                 document.getElementById('dcg-dl-modal').classList.remove('open');
                 renderFull();
               };
@@ -639,10 +643,12 @@
               }
             };
 
-            const { error: upErr } = await sb
-              .from('discos')
-              .update({ enlaces_descarga: nuevosEnlaces })
-              .eq('id', discoId);
+             const { error: upErr } = await sb.rpc('gestionar_calidad_disco', {
+              p_disco_id: discoId,
+              p_accion: 'add',
+              p_formato: fmt,
+              p_url: url
+            });
 
             if (upErr) {
               statusEl.style.color = '#dc2626';
@@ -650,9 +656,14 @@
               return;
             }
 
-            disco.enlaces_descarga = nuevosEnlaces;
+            if (!disco.enlaces_descarga || typeof disco.enlaces_descarga !== 'object') disco.enlaces_descarga = {};
+            disco.enlaces_descarga[fmt] = { url, autor: profile?.username || 'Colaborador' };
+            if (!Array.isArray(disco.formatos_disponibles)) disco.formatos_disponibles = [disco.bitrate || 'MP3 320 kbps'];
+            if (!disco.formatos_disponibles.includes(fmt)) disco.formatos_disponibles.push(fmt);
+
             document.getElementById('dcg-quality-modal').classList.remove('open');
             renderFull();
+
           };
         }
 
