@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /publicar.html
+
+Sitemap: https://jordix74.github.io/decibelios-web/sitemap.xml
