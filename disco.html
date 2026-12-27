@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ficha del Disco — DECIBELIOS</title>
+  <meta name="description" content="Ficha técnica, lista de canciones, sello discográfico y muestras de audio de 30 segundos en DECIBELIOS.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="music.album">
+  <meta property="og:site_name" content="DECIBELIOS">
+  <meta property="og:title" content="Ficha del Disco — DECIBELIOS">
+  <meta property="og:description" content="Consulta el tracklist, sello, formato y muestras de audio de esta edición en DECIBELIOS.">
+  <meta property="og:image" content="https://jordix74.github.io/decibelios-web/favicon.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="style.css?v=3">
@@ -241,6 +248,15 @@
       } catch (e) {}
 
       document.title = `${disco.artista} - ${disco.titulo} — DECIBELIOS`;
+      const descText = `${disco.artista} - ${disco.titulo}${disco.sello ? ' (' + disco.sello + ')' : ''}${disco.anio ? ', ' + disco.anio : ''}. Consulta la ficha completa, lista de canciones y muestras de audio en DECIBELIOS.`;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute('content', descText);
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute('content', `${disco.artista} - ${disco.titulo} — DECIBELIOS`);
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      if (ogDesc) ogDesc.setAttribute('content', descText);
+      const ogImg = document.querySelector('meta[property="og:image"]');
+      if (ogImg && disco.portada) ogImg.setAttribute('content', disco.portada);
 
       function tagLink(val, field = 'q') {
         const clean = (val || '').trim();
