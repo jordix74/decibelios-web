@@ -193,7 +193,7 @@
         if (artista) query = query.ilike('artista', artista);
         if (anio) query = query.eq('anio', anio);
         if (estilo) query = query.or(`estilos.ilike.%${estilo}%,generos.ilike.%${estilo}%`);
-        if (sello) query = query.or(`sello.eq.${sello},sello.ilike.${sello} - %`);
+        if (sello) query = query.or(`sello.eq.${sello},sello.like.${sello} - %`);
         if (saga) query = query.ilike('saga', saga);
 
         if (q) {
