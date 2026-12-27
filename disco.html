@@ -408,9 +408,12 @@
           ${totalDur ? `<div class="dcg-fa-totaldur"><span>Duración total:</span><span>${totalDur}</span></div>` : ''}
         ` : '';
 
+       let dlLimitError = '';
         if (unlocked && !disco.link_descarga) {
-          const { data: dlSec } = await sb.rpc('obtener_descargas_disco', { p_disco_id: discoId });
-          if (dlSec) {
+          const { data: dlSec, error: dlErr } = await sb.rpc('obtener_descargas_disco', { p_disco_id: discoId });
+          if (dlErr) {
+            dlLimitError = dlErr.message || 'Has alcanzado el límite diario de descargas.';
+          } else if (dlSec) {
             disco.link_descarga = dlSec.link_descarga || '';
             disco.enlaces_descarga = dlSec.enlaces_descarga || {};
           }
@@ -580,9 +583,13 @@
         }
 
 
-     const openDlBtn = document.getElementById('dcg-open-dl-btn');
+      const openDlBtn = document.getElementById('dcg-open-dl-btn');
         if (openDlBtn) {
           openDlBtn.onclick = () => {
+            if (dlLimitError) {
+              mostrarAvisoModal('⏳ Límite diario alcanzado', DCG.esc(dlLimitError));
+              return;
+            }
             const listEl = document.getElementById('dcg-dl-buttons-list');
             const myUsername = (profile?.username || '').toLowerCase();
 
