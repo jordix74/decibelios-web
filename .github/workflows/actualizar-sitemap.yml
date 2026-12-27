@@ -1,0 +1,90 @@
+name: Actualizar sitemap.xml automáticamente
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 04:00 UTC
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    # Permite ejecutarlo manualmente con un clic desde la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  generar-sitemap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generar sitemap.xml desde Supabase
+        run: |
+          node -e '
+            const fs = require("fs");
+            global.window = {};
+            require("./config.js");
+
+            const SUPABASE_URL = window.DECIBELIOS_CONFIG.SUPABASE_URL;
+            const SUPABASE_KEY = window.DECIBELIOS_CONFIG.SUPABASE_KEY;
+            const BASE_URL = "https://" + "jordix74.github.io/decibelios-web";
+
+            (async () => {
+              let allDiscos = [];
+              let from = 0;
+              const step = 1000;
+
+              while (true) {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/discos?select=id,created_at&order=id.desc`, {
+                  headers: {
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${SUPABASE_KEY}`,
+                    Range: `${from}-${from + step - 1}`
+                  }
+                });
+
+                if (!res.ok) {
+                  console.error("Error consultando Supabase:", res.status, await res.text());
+                  process.exit(1);
+                }
+
+                const batch = await res.json();
+                allDiscos = allDiscos.concat(batch);
+                if (batch.length < step) break;
+                from += step;
+              }
+
+              const hoy = new Date().toISOString().split("T")[0];
+              let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+              xml += `<urlset xmlns="http://` + `www.sitemaps.org/schemas/sitemap/0.9">\n`;
+              xml += `  <url><loc>${BASE_URL}/</loc><lastmod>${hoy}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>\n`;
+              xml += `  <url><loc>${BASE_URL}/paginas.html?v=estadisticas</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>\n`;
+              xml += `  <url><loc>${BASE_URL}/paginas.html?v=tutorial</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>\n`;
+              xml += `  <url><loc>${BASE_URL}/paginas.html?v=acerca</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>\n`;
+
+              for (const d of allDiscos) {
+                const fecha = d.created_at ? String(d.created_at).split("T")[0] : hoy;
+                xml += `  <url><loc>${BASE_URL}/disco.html?id=${d.id}</loc><lastmod>${fecha}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n`;
+              }
+
+              xml += `</urlset>\n`;
+              fs.writeFileSync("sitemap.xml", xml, "utf8");
+              console.log(`Sitemap generado con éxito: ${allDiscos.length} discos.`);
+            })();
+          '
+
+      - name: Guardar cambios en sitemap.xml si hay novedades
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add sitemap.xml
+          if git diff --staged --quiet; then
+            echo "No hay cambios en sitemap.xml"
+          else
+            git commit -m "chore: actualizar sitemap.xml automáticamente"
+            git push
+          fi
