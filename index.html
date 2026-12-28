@@ -176,9 +176,10 @@
         const sello = document.getElementById('dcg-f-sello').value;
         const saga = document.getElementById('dcg-f-saga').value;
 
-        let query = sb
+          let query = sb
           .from('discos')
-          .select('id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, generos, estilos, saga, archive_url, link_youtube, profiles:user_id(username)', { count: 'exact' });
+          .select('id, created_at, user_id, artista, titulo, portada, sello, logo_sello, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, pais, anio, generos, estilos, saga, archive_url, link_youtube, profiles:user_id(username, role)', { count: 'exact' });
+
 
         if (fmt === 'VINILO') {
           query = query.or('tipo_ripeo.is.null,tipo_ripeo.ilike.%VINILO%,tipo_ripeo.ilike.%VINYL%');
@@ -253,6 +254,11 @@
           const tituloCompleto = `${d.artista || ''} - ${d.titulo || ''}${d.anio ? ' (' + d.anio + ')' : ''}${selloSolo ? ' ' + selloSolo : ''}`;
           const hasAudio = Boolean(d.archive_url);
           const uploaderName = d.profiles?.username || 'Admin';
+          const uploaderRole = d.profiles?.role || 'admin';
+          const uploaderColor = uploaderRole === 'mod'
+            ? '#1e3a8a'
+            : (uploaderRole === 'colaborador' ? '#047857' : '#dc2626');
+
           const rawTags = [d.artista, selloSolo, d.anio, ...(d.generos || '').split(','), ...(d.estilos || '').split(',')]
             .map(t => (t || '').trim())
             .filter(Boolean);
@@ -300,9 +306,10 @@
                   }).join('')}
                 </div>
               </td>
-              <td style="text-align:center;${rowBg}">
-                <a href="paginas.html?v=perfil&u=${encodeURIComponent(uploaderName)}" class="dcg-uploader-link">${DCG.esc(uploaderName)}</a>
+            <td style="text-align:center;${rowBg}">
+                <a href="paginas.html?v=perfil&u=${encodeURIComponent(uploaderName)}" class="dcg-uploader-link notranslate" style="color:${uploaderColor};">${DCG.esc(uploaderName)}</a>
               </td>
+
             </tr>
           `;
         }).join('');
