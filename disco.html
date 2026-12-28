@@ -354,11 +354,13 @@
 
         const isStaff = profile && (profile.role === 'admin' || profile.role === 'mod');
         const isAuthor = user && disco.user_id === user.id;
-
-        // Desbloqueo obligatorio: debe contener "muchas gracias"
+        
+       // Desbloqueo obligatorio: debe contener "muchas gracias" o "thank you very/so much"
+        const rxThanks = /(muchas\s+gracias|thank\s+you\s+(?:very|so)\s+much)/i;
         const hasMuchasGracias = user && allComm.some(c =>
-          c.user_id === user.id && /muchas\s+gracias/i.test(c.body || '')
+          c.user_id === user.id && rxThanks.test(c.body || '')
         );
+
         const unlocked = Boolean(isAuthor || hasMuchasGracias);
 
         const mp3Urls = await DCG.resolverMuestrasMP3(disco);
@@ -571,9 +573,10 @@
               );
               return;
             }
-            mostrarAvisoModal(
+             mostrarAvisoModal(
               '🔒 Descarga bloqueada',
-              'Debes escribir <strong>"Muchas gracias"</strong> en los comentarios para desbloquear la descarga.',
+              'Debes escribir <strong>"Muchas gracias"</strong> o <strong>"Thank you very much"</strong> en los comentarios para desbloquear la descarga.',
+
               () => {
                 const ta = document.getElementById('dcg-comm-text');
                 if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -581,7 +584,6 @@
             );
           };
         }
-
 
       const openDlBtn = document.getElementById('dcg-open-dl-btn');
         if (openDlBtn) {
@@ -774,8 +776,8 @@
             e.preventDefault();
             const txt = document.getElementById('dcg-comm-text').value.trim();
             const errEl = document.getElementById('dcg-comm-err');
-            if (!/muchas\s+gracias/i.test(txt)) {
-            errEl.textContent = 'Debes escribir "Muchas gracias" para desbloquear la descarga.';
+            if (!rxThanks.test(txt)) {
+              errEl.textContent = 'Debes escribir "Muchas gracias" o "Thank you very much" para desbloquear la descarga.';
               return;
             }
             const { error: cErr } = await sb.from('comments').insert({ disco_id: discoId, user_id: user.id, body: txt });
