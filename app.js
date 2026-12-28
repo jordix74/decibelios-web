@@ -816,6 +816,49 @@ window.DCG = (function() {
     chatMessages = chatMessages.filter(m => m.id !== id);
     renderChatMessages();
   }
+    function isEnglishActive() {
+    return /(?:^|;\s*)googtrans=\/es\/en(?:;|$)/.test(document.cookie) || localStorage.getItem('dcg_lang') === 'en';
+  }
+
+  function initGoogleTranslateEngine() {
+    if (document.getElementById('dcg-gt-script')) return;
+    const holder = document.createElement('div');
+    holder.id = 'google_translate_element';
+    holder.style.display = 'none';
+    document.body.appendChild(holder);
+
+    window.googleTranslateElementInit = function() {
+      if (window.google && window.google.translate) {
+        new window.google.translate.TranslateElement({
+          pageLanguage: 'es',
+          includedLanguages: 'en,es',
+          autoDisplay: false
+        }, 'google_translate_element');
+      }
+    };
+
+    const s = document.createElement('script');
+    s.id = 'dcg-gt-script';
+    const SL = String.fromCharCode(47);
+    const gtHost = ['translate', 'googleapis', 'com'].join('.');
+    s.src = 'https:' + SL + SL + gtHost + SL + 'translate_a' + SL + 'element.js?cb=googleTranslateElementInit';
+    s.async = true;
+    document.body.appendChild(s);
+  }
+
+  function toggleLanguage() {
+    const goEn = !isEnglishActive();
+    localStorage.setItem('dcg_lang', goEn ? 'en' : 'es');
+    const val = goEn ? '/es/en' : '/es/es';
+    const host = window.location.hostname;
+    document.cookie = `googtrans=${val}; path=/`;
+    if (host && host.includes('.')) {
+      document.cookie = `googtrans=${val}; path=/; domain=${host}`;
+      document.cookie = `googtrans=${val}; path=/; domain=.${host}`;
+    }
+    window.location.reload();
+  }
+
   function renderTopbar() {
     let top = document.getElementById('dcg-topbar');
     if (!top) {
@@ -825,20 +868,26 @@ window.DCG = (function() {
       document.body.prepend(top);
     }
 
+    initGoogleTranslateEngine();
+
     if (currentUser) {
       sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
     }
 
+    const enActive = isEnglishActive();
     const chatBtnHtml = `
       <button type="button" class="dcg-top-btn ${chatOpen ? 'chat-active' : ''}" onclick="DCG.toggleChatbox()" title="Abrir o cerrar el Chatbox">
         💬 Chatbox ${chatUnread > 0 ? `<span class="dcg-badge-count">${chatUnread}</span>` : ''}
+      </button>
+      <button type="button" class="dcg-top-btn notranslate ${enActive ? 'lang-active' : ''}" onclick="DCG.toggleLanguage()" title="${enActive ? 'Volver a Español' : 'Translate to English'}">
+        🌐 ${enActive ? 'ES' : 'EN'}
       </button>
     `;
 
     if (!currentUser || !currentProfile) {
       top.innerHTML = `
         <div class="dcg-topbar-left">
-          <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
+          <a href="index.html" class="dcg-topbar-brand notranslate">DECI<span>BELIOS</span></a>
           ${chatBtnHtml}
         </div>
         <div class="dcg-topbar-right">
@@ -852,18 +901,18 @@ window.DCG = (function() {
         ? `<img src="${esc(currentProfile.avatar_url)}" alt="">`
         : `<span class="dcg-av-ini">${esc(currentProfile.username.charAt(0).toUpperCase())}</span>`;
       const badgeRole = currentProfile.role === 'admin'
-        ? '<span class="dcg-badge-count">ADMIN</span>'
+        ? '<span class="dcg-badge-count notranslate">ADMIN</span>'
         : (currentProfile.role === 'mod'
-          ? '<span class="dcg-badge-count" style="background:#1e3a8a;">MOD</span>'
-          : (currentProfile.role === 'colaborador' ? '<span class="dcg-badge-count" style="background:#047857;">COLABORADOR</span>' : ''));
+          ? '<span class="dcg-badge-count notranslate" style="background:#1e3a8a;">MOD</span>'
+          : (currentProfile.role === 'colaborador' ? '<span class="dcg-badge-count notranslate" style="background:#047857;">COLABORADOR</span>' : ''));
       const staffBtn = isStaff
         ? `<a href="paginas.html?v=admin" class="dcg-top-btn" style="background:#7f1d1d;border-color:#dc2626;color:#fff;">🛡️ Admin</a>`
         : '';
 
       top.innerHTML = `
         <div class="dcg-topbar-left">
-          <a href="index.html" class="dcg-topbar-brand">DECI<span>BELIOS</span></a>
-          <a href="paginas.html?v=perfil&u=${encodeURIComponent(currentProfile.username)}" class="dcg-user-pill">
+          <a href="index.html" class="dcg-topbar-brand notranslate">DECI<span>BELIOS</span></a>
+          <a href="paginas.html?v=perfil&u=${encodeURIComponent(currentProfile.username)}" class="dcg-user-pill notranslate">
             ${av}
             <span>${esc(currentProfile.username)}</span>
             ${badgeRole}
@@ -884,6 +933,7 @@ window.DCG = (function() {
       `;
     }
   }
+
 
   function iniciarDestellosCabecera() {
     const box = document.getElementById('dcg-snow-box');
@@ -1262,6 +1312,7 @@ window.DCG = (function() {
     dismissNotif,
     dismissAllNotifs,
     toggleChatbox,
+    toggleLanguage,
     toggleChatSound,
     insertChatEmoji,
     mentionInChat,
