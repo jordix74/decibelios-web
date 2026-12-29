@@ -381,7 +381,21 @@ window.DCG = (function() {
         .eq('receiver_id', currentUser.id)
         .eq('is_read', false);
       unreadPMs = count || 0;
-      loadNotifications().then(() => renderTopbar());
+            loadNotifications().then(() => renderTopbar());
+    } else {
+      let guestId = localStorage.getItem('dcg_guest_sid');
+      if (!guestId) {
+        guestId = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('g_' + Math.random().toString(36).slice(2) + Date.now());
+        localStorage.setItem('dcg_guest_sid', guestId);
+      }
+      await sb.rpc('registrar_y_contar_invitados', { p_session_id: guestId });
+      setInterval(() => {
+        if (!document.hidden && !currentUser) {
+          sb.rpc('registrar_y_contar_invitados', { p_session_id: guestId }).then(() => {});
+        }
+      }, 120000);
     }
     renderTopbar();
     initChatbox();
