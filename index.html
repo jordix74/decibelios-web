@@ -200,8 +200,9 @@
         if (q) {
           const safeQ = q.replace(/[,()]/g, ' ').trim();
           if (safeQ) {
+            const op = /[A-ZÁÉÍÓÚÑ]/.test(safeQ) ? 'like' : 'ilike';
             query = query.or(
-              `artista.ilike.%${safeQ}%,titulo.ilike.%${safeQ}%,sello.ilike.%${safeQ}%,anio.ilike.%${safeQ}%,pais.ilike.%${safeQ}%,generos.ilike.%${safeQ}%,estilos.ilike.%${safeQ}%,formato_fisico.ilike.%${safeQ}%,tipo_ripeo.ilike.%${safeQ}%,bitrate.ilike.%${safeQ}%,ref_discogs.ilike.%${safeQ}%,saga.ilike.%${safeQ}%`
+              `artista.${op}.%${safeQ}%,titulo.${op}.%${safeQ}%,sello.${op}.%${safeQ}%,anio.${op}.%${safeQ}%,pais.${op}.%${safeQ}%,generos.${op}.%${safeQ}%,estilos.${op}.%${safeQ}%,formato_fisico.${op}.%${safeQ}%,tipo_ripeo.${op}.%${safeQ}%,bitrate.${op}.%${safeQ}%,ref_discogs.${op}.%${safeQ}%,saga.${op}.%${safeQ}%`
             );
           }
         }
