@@ -21,7 +21,7 @@
     document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
   </script>
   <script src="config.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </head>
 <body>
   <div class="dcg-container">
@@ -385,7 +385,8 @@
       }
 
       // 4. Pintar 3 módulos inferiores usando los datos agregados de la RPC
-      function renderBottomModules() {
+   // 4. Pintar 3 módulos inferiores usando los datos agregados de la RPC
+        async function renderBottomModules() {
         const nowMs = Date.now();
         const fiveMinAgo = nowMs - 5 * 60 * 1000;
         const oneDayAgo = nowMs - 24 * 60 * 60 * 1000;
@@ -411,15 +412,21 @@
           ? last24hUsers.map(formatUserLink).join(', ')
           : '<span style="color:#71717a;">Ninguno en las últimas 24h</span>';
 
-        document.getElementById('db-total-users').textContent = `${usersCount || 1} miembros`;
-        document.getElementById('db-general-stats').innerHTML = `
-          <div>• Total de ediciones archivadas: <strong>${totalArchivo} discos</strong></div>
-          <div>• Total de comentarios publicados: <strong>${Number(safeStats.total_comentarios) || 0}</strong></div>
-          <div>• Miembros registrados en la comunidad: <strong>${usersCount || 1}</strong></div>
-          <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '-'}</strong></div>
-          <div>• Usuarios en línea (<strong>${onlineUsers.length}</strong>): ${onlineHtml}</div>
-          <div>• Conectados últimas 24h (<strong>${last24hUsers.length}</strong>): ${last24hHtml}</div>
-        `;
+             const { data: guestCountData } = await sb.rpc('registrar_y_contar_invitados', {
+       p_session_id: null
+     });
+     const invitadosOnline = Number(guestCountData) || 0;
+     document.getElementById('db-total-users').textContent = `${usersCount || 1} miembros`;
+     document.getElementById('db-general-stats').innerHTML = `
+       <div>• Total de ediciones archivadas: <strong>${totalArchivo} discos</strong></div>
+       <div>• Total de comentarios publicados: <strong>${Number(safeStats.total_comentarios) || 0}</strong></div>
+       <div>• Miembros registrados en la comunidad: <strong>${usersCount || 1}</strong></div>
+       <div>• Última incorporación: <strong>${latestUsers && latestUsers[0] ? DCG.esc(latestUsers[0].username) : '-'}</strong></div>
+       <div>• Usuarios en línea (<strong>${onlineUsers.length}</strong>): ${onlineHtml}</div>
+       <div>• Invitados en línea ahora: <strong>${invitadosOnline}</strong></div>
+       <div>• Conectados últimas 24h (<strong>${last24hUsers.length}</strong>): ${last24hHtml}</div>
+     `;
+
 
         const commList = document.getElementById('db-comm-list');
         const ultimos4 = safeStats.ultimos_comentarios || [];
@@ -555,7 +562,7 @@
       }
 
       await fetchAndRenderPage(false);
-      renderBottomModules();
+      await renderBottomModules();
       document.body.dataset.dcgLoaded = '1';
       DCG.hideLoader();
 
