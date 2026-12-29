@@ -344,9 +344,13 @@
         const isAdmin = profile.role === 'admin';
 
         mount.innerHTML = `
-          <h2 style="margin:0 0 14px 0;font-size:18px;border-bottom:2px solid #dc2626;padding-bottom:6px;">
-            🛡️ PANEL DE ADMINISTRACIÓN Y MODERACIÓN
-          </h2>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px 0;border-bottom:2px solid #dc2626;padding-bottom:6px;">
+            <h2 style="margin:0;font-size:18px;">
+              🛡️ PANEL DE ADMINISTRACIÓN Y MODERACIÓN
+            </h2>
+            ${isAdmin ? `<button type="button" id="dcg-btn-export-csv" class="dcg-pill-btn" style="background:#16a34a;border-color:#15803d;color:#ffffff;font-weight:800;padding:5px 12px;cursor:pointer;" onclick="DCGAdminExportCSV()">📥 Exportar Catálogo CSV (Excel)</button>` : ''}
+          </div>
+
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px;">
             <div class="db-mod-card">
               <div class="db-mod-head">
@@ -462,6 +466,85 @@
           if (error) { alert('Error: ' + error.message); return; }
           window.location.reload();
         };
+           window.DCGAdminExportCSV = async function() {
+          const btn = document.getElementById('dcg-btn-export-csv');
+          const origText = btn ? btn.textContent : '';
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Generando CSV...';
+          }
+          try {
+            const { data: rows, error } = await sb
+              .from('discos')
+              .select('id, created_at, artista, titulo, sello, anio, pais, formato_fisico, tipo_ripeo, bitrate, formatos_disponibles, generos, estilos, saga, ref_discogs, tracklist, portada, logo_sello, archive_url, link_youtube')
+              .order('id', { ascending: true });
+
+            if (error) throw error;
+            if (!rows || !rows.length) {
+              alert('No hay discos para exportar.');
+              return;
+            }
+
+            const headers = [
+              'ID', 'Fecha Registro', 'Artista', 'Titulo', 'Sello', 'Anio', 'Pais',
+              'Formato Fisico', 'Tipo Ripeo', 'Calidad Base', 'Calidades Extra',
+              'Generos', 'Estilos', 'Saga', 'Ref Discogs', 'Tracklist',
+              'Portada URL', 'Logo Sello URL', 'Muestras Audio URL', 'YouTube URL'
+            ];
+
+            const escCsv = (val) => {
+              if (val === null || val === undefined) return '""';
+              const str = Array.isArray(val) ? val.join(', ') : String(val);
+              return '"' + str.replace(/"/g, '""').replace(/\r?\n/g, ' | ') + '"';
+            };
+
+            const csvLines = [headers.join(';')];
+            rows.forEach(d => {
+              csvLines.push([
+                d.id,
+                d.created_at ? d.created_at.slice(0, 10) : '',
+                d.artista,
+                d.titulo,
+                d.sello,
+                d.anio,
+                d.pais,
+                d.formato_fisico,
+                d.tipo_ripeo,
+                d.bitrate,
+                d.formatos_disponibles,
+                d.generos,
+                d.estilos,
+                d.saga,
+                d.ref_discogs,
+                d.tracklist,
+                d.portada,
+                d.logo_sello,
+                d.archive_url,
+                d.link_youtube
+              ].map(escCsv).join(';'));
+            });
+
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const fecha = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `DECIBELIOS_Backup_${fecha}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+          } catch (e) {
+            alert('Error al exportar CSV: ' + e.message);
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = origText;
+            }
+          }
+        };
+
 
         // =========================================================
         // MEDIDOR DE ALMACENAMIENTO: SUPABASE STORAGE + GITHUB REPOS
