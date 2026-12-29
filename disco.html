@@ -247,16 +247,101 @@
         localStorage.setItem('dcg_seen_discos', JSON.stringify(seenMap));
       } catch (e) {}
 
-      document.title = `${disco.artista} - ${disco.titulo} — DECIBELIOS`;
-      const descText = `${disco.artista} - ${disco.titulo}${disco.sello ? ' (' + disco.sello + ')' : ''}${disco.anio ? ', ' + disco.anio : ''}. Consulta la ficha completa, lista de canciones y muestras de audio en DECIBELIOS.`;
+            const selloClean = (disco.sello || '').split(' - ')[0].trim();
+      const extraTitleBits = [disco.anio, selloClean].filter(Boolean).join(', ');
+      const seoTitle = `${disco.artista} - ${disco.titulo}${extraTitleBits ? ' (' + extraTitleBits + ')' : ''} — DECIBELIOS`;
+      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      const canonicalUrl = `${baseUrl}disco.html?id=${disco.id}`;
+      const fmtInfo = [disco.formato_fisico, disco.pais, disco.estilos || disco.generos].filter(Boolean).join(' • ');
+      const descText = `${disco.artista} - ${disco.titulo}${disco.sello ? ' (' + disco.sello + ')' : ''}${disco.anio ? ', ' + disco.anio : ''}.${fmtInfo ? ' ' + fmtInfo + '.' : ''} Consulta la ficha técnica, tracklist y muestras de audio en DECIBELIOS.`;
+
+      document.title = seoTitle;
+
+      let canonicalEl = document.querySelector('link[rel="canonical"]');
+      if (!canonicalEl) {
+        canonicalEl = document.createElement('link');
+        canonicalEl.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalEl);
+      }
+      canonicalEl.setAttribute('href', canonicalUrl);
+
       const metaDesc = document.querySelector('meta[name="description"]');
       if (metaDesc) metaDesc.setAttribute('content', descText);
+
       const ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) ogTitle.setAttribute('content', `${disco.artista} - ${disco.titulo} — DECIBELIOS`);
+      if (ogTitle) ogTitle.setAttribute('content', seoTitle);
       const ogDesc = document.querySelector('meta[property="og:description"]');
       if (ogDesc) ogDesc.setAttribute('content', descText);
       const ogImg = document.querySelector('meta[property="og:image"]');
       if (ogImg && disco.portada) ogImg.setAttribute('content', disco.portada);
+
+      let ogUrl = document.querySelector('meta[property="og:url"]');
+      if (!ogUrl) {
+        ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        document.head.appendChild(ogUrl);
+      }
+      ogUrl.setAttribute('content', canonicalUrl);
+
+      // Datos estructurados Schema.org (MusicAlbum) para Google
+      const tracksSchema = (disco.tracklist || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean)
+        .map((line, idx) => {
+          const parts = line.split('|').map(x => x.trim());
+          const tName = parts[1] || parts[0] || `Pista ${idx + 1}`;
+          const tDur = parts[2] || '';
+          const item = {
+            '@type': 'MusicRecording',
+            position: idx + 1,
+            name: tName
+          };
+          const dm = tDur.match(/^(\d{1,2}):(\d{2})$/);
+          if (dm) item.duration = `PT${Number(dm[1])}M${Number(dm[2])}S`;
+          return item;
+        });
+
+      const albumSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'MusicAlbum',
+        name: disco.titulo || '',
+        url: canonicalUrl,
+        image: disco.portada || `${baseUrl}favicon.png`,
+        description: descText,
+        byArtist: {
+          '@type': 'MusicGroup',
+          name: disco.artista || ''
+        }
+      };
+      if (disco.anio) albumSchema.datePublished = String(disco.anio);
+      if (selloClean) {
+        albumSchema.recordLabel = {
+          '@type': 'Organization',
+          name: selloClean
+        };
+      }
+      const genresList = [disco.generos, disco.estilos]
+        .filter(Boolean)
+        .join(',')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (genresList.length) albumSchema.genre = [...new Set(genresList)];
+      if (tracksSchema.length) {
+        albumSchema.numTracks = tracksSchema.length;
+        albumSchema.track = tracksSchema;
+      }
+
+      let ldScript = document.getElementById('dcg-jsonld-album');
+      if (!ldScript) {
+        ldScript = document.createElement('script');
+        ldScript.id = 'dcg-jsonld-album';
+        ldScript.type = 'application/ld+json';
+        document.head.appendChild(ldScript);
+      }
+      ldScript.textContent = JSON.stringify(albumSchema);
+
 
       function tagLink(val, field = 'q') {
         const clean = (val || '').trim();
