@@ -50,12 +50,22 @@
           <option value="">Todos los sellos</option>
         </select>
         <select id="dcg-f-saga" class="dcg-filter-select">
-          <option value="">Todas las sagas</option>
+        <option value="">Todas las sagas</option>
+        </select>
+        <select id="dcg-f-orden" class="dcg-filter-select" title="Ordenar catálogo">
+          <option value="recientes">Orden: Más recientes</option>
+          <option value="antiguos">Orden: Más antiguos</option>
+          <option value="anio_desc">Año: Nuevo → Antiguo</option>
+          <option value="anio_asc">Año: Antiguo → Nuevo</option>
+          <option value="artista_asc">Artista: A → Z</option>
+          <option value="artista_desc">Artista: Z → A</option>
+          <option value="titulo_asc">Título: A → Z</option>
         </select>
         <button type="button" id="dcg-btn-reset" class="dcg-btn-reset">Limpiar</button>
       </div>
       
       <div class="dcg-table-wrap">
+
         <table class="dcg-tracker-table dcg-fa-style">
           <thead>
             <tr>
@@ -207,12 +217,28 @@
           }
         }
 
+      const orden = document.getElementById('dcg-f-orden')?.value || 'recientes';
+        if (orden === 'antiguos') {
+          query = query.order('id', { ascending: true });
+        } else if (orden === 'anio_desc') {
+          query = query.order('anio', { ascending: false, nullsFirst: false }).order('id', { ascending: false });
+        } else if (orden === 'anio_asc') {
+          query = query.order('anio', { ascending: true, nullsFirst: false }).order('id', { ascending: false });
+        } else if (orden === 'artista_asc') {
+          query = query.order('artista', { ascending: true }).order('anio', { ascending: true });
+        } else if (orden === 'artista_desc') {
+          query = query.order('artista', { ascending: false }).order('anio', { ascending: false });
+        } else if (orden === 'titulo_asc') {
+          query = query.order('titulo', { ascending: true });
+        } else {
+          query = query.order('id', { ascending: false });
+        }
+
         const start = (currentPage - 1) * perPage;
         const end = start + perPage - 1;
 
-        const { data: slice, count, error } = await query
-          .order('id', { ascending: false })
-          .range(start, end);
+        const { data: slice, count, error } = await query.range(start, end);
+
 
         if (error) {
           tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:26px;color:#dc2626;">Error al cargar catálogo: ${DCG.esc(error.message)}</td></tr>`;
@@ -456,6 +482,7 @@
       document.getElementById('dcg-f-estilo').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-f-sello').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-f-saga').addEventListener('change', () => applyFilters(false));
+      document.getElementById('dcg-f-orden').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-btn-reset').addEventListener('click', () => {
         document.getElementById('dcg-q').value = '';
         document.getElementById('dcg-f-fmt').value = '';
@@ -464,8 +491,10 @@
         document.getElementById('dcg-f-estilo').value = '';
         document.getElementById('dcg-f-sello').value = '';
         document.getElementById('dcg-f-saga').value = '';
+        document.getElementById('dcg-f-orden').value = 'recientes';
         applyFilters(false);
       });
+
 
       window.DCGFilterByTag = function(tagVal) {
         const cleanVal = String(tagVal || '').trim();
