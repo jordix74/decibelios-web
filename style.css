@@ -1347,15 +1347,16 @@ footer {
     text-transform: uppercase;
     cursor: pointer;
   }
-
-  .dcg-nav-actions {
+    .dcg-nav-actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: center !important;
     align-items: center;
-    gap: 5px !important;
+    width: 100%;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    gap: 6px !important;
   }
-
 
   .dcg-nav-actions a,
   #dcg-total-counter {
