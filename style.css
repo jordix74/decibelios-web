@@ -1326,10 +1326,11 @@ footer {
 
 @media (max-width: 900px) {
 
-  /* 2. Menú Hamburguesa en barra negra */
+   /* 2. Menú Hamburguesa en barra negra */
   .decibelios-nav {
-    padding: 6px 8px;
+    padding: 7px 8px;
     gap: 6px;
+    justify-content: center;
   }
 
   .dcg-menu-toggle {
@@ -1340,7 +1341,7 @@ footer {
     color: #ffffff;
     border: 1px solid #991b1b;
     border-radius: 4px;
-    padding: 6px 11px;
+    padding: 5px 11px;
     font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
@@ -1348,8 +1349,13 @@ footer {
   }
 
   .dcg-nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
     gap: 5px !important;
   }
+
 
   .dcg-nav-actions a,
   #dcg-total-counter {
