@@ -447,7 +447,7 @@
             </h3>
             <div class="dcg-related-grid">
               ${topSimilars.map(s => `
-                <a href="disco.html?id=${s.id}" class="dcg-rel-card" title="${DCG.esc(s.artista + ' - ' + s.titulo)}">
+                <a href="disco/${s.id}.html" class="dcg-rel-card" title="${DCG.esc(s.artista + ' - ' + s.titulo)}">
                   <img src="${DCG.esc(s.portada)}" alt="${DCG.esc(s.titulo)}" style="aspect-ratio:1/1;object-fit:cover;">
                   <div style="font-size:11px;font-weight:700;color:#18181b;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
                     ${DCG.esc(s.artista)} - ${DCG.esc(s.titulo)} ${DCG.esc(s.anio || '')}
