@@ -253,7 +253,7 @@
       DCG.renderShell('');
 
       const params = new URLSearchParams(window.location.search);
-      const discoId = Number(params.get('id'));
+      const discoId = Number(window.DCG_STATIC_DISCO_ID || params.get('id'));
       const mount = document.getElementById('dcg-disco-mount');
       if (!discoId) {
         mount.innerHTML = '<div class="dcg-fa-sheet">Disco no especificado.</div>';
@@ -279,8 +279,8 @@
             const selloClean = (disco.sello || '').split(' - ')[0].trim();
       const extraTitleBits = [disco.anio, selloClean].filter(Boolean).join(', ');
       const seoTitle = `${disco.artista} - ${disco.titulo}${extraTitleBits ? ' (' + extraTitleBits + ')' : ''} — DECIBELIOS`;
-      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-      const canonicalUrl = `${baseUrl}disco.html?id=${disco.id}`;
+      const rootUrl = window.location.origin + window.location.pathname.replace(/\/disco\/[^/]*$/, '/').replace(/[^/]*$/, '');
+      const canonicalUrl = `${rootUrl}disco/${disco.id}.html`;
       const fmtInfo = [disco.formato_fisico, disco.pais, disco.estilos || disco.generos].filter(Boolean).join(' • ');
       const descText = `${disco.artista} - ${disco.titulo}${disco.sello ? ' (' + disco.sello + ')' : ''}${disco.anio ? ', ' + disco.anio : ''}.${fmtInfo ? ' ' + fmtInfo + '.' : ''} Consulta la ficha técnica, tracklist y muestras de audio en DECIBELIOS.`;
 
@@ -331,12 +331,12 @@
           return item;
         });
 
-      const albumSchema = {
+        const albumSchema = {
         '@context': 'https://schema.org',
         '@type': 'MusicAlbum',
         name: disco.titulo || '',
         url: canonicalUrl,
-        image: disco.portada || `${baseUrl}favicon.png`,
+        image: disco.portada || `${rootUrl}favicon.png`,
         description: descText,
         byArtist: {
           '@type': 'MusicGroup',
