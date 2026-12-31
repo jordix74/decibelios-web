@@ -119,8 +119,7 @@ function escXml(str) {
 
     let html = discoTemplate;
 
-    const headInject = `<base href="../">
-  <title>${escHtml(seoTitle)}</title>
+  const headInject = `<title>${escHtml(seoTitle)}</title>
   <meta name="description" content="${escHtml(descText)}">
   <link rel="canonical" href="${escHtml(pageUrl)}">
   <meta property="og:url" content="${escHtml(pageUrl)}">
@@ -131,6 +130,7 @@ function escXml(str) {
   <script id="dcg-jsonld-album" type="application/ld+json">${JSON.stringify(albumSchema)}</script>`;
 
     html = html
+      .replace('<head>', '<head>\n  <base href="../">')
       .replace(/<title>[\s\S]*?<\/title>/i, '')
       .replace(/<meta\s+name="description"[^>]*>/i, '')
       .replace(/<meta\s+property="og:title"[^>]*>/i, '')
@@ -138,11 +138,12 @@ function escXml(str) {
       .replace(/<meta\s+property="og:image"[^>]*>/i, '')
       .replace('<meta name="viewport" content="width=device-width, initial-scale=1.0">', `<meta name="viewport" content="width=device-width, initial-scale=1.0">\n  ${headInject}`);
 
+
     const trackListStaticHtml = trackLines.length
       ? `<ul>${trackLines.map(l => `<li>${escHtml(l.replace(/\|/g, ' - '))}</li>`).join('')}</ul>`
       : '';
-    const staticFallback = `<main id="dcg-disco-mount" style="min-height:480px;">
-      <article class="dcg-fa-sheet">
+      const staticFallback = `<main id="dcg-disco-mount" style="min-height:480px;">
+      <article class="dcg-fa-sheet" style="display:none;">
         <h1>${escHtml(d.artista || '')} - ${escHtml(d.titulo || '')}</h1>
         <p>${escHtml(descText)}</p>
         ${trackListStaticHtml}
