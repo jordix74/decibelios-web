@@ -619,14 +619,21 @@
           if (editId) {
             const { error } = await sb.from('discos').update(payload).eq('id', editId);
             if (error) throw error;
+            if (payload.link_discogs && DCG.completarPeticionPorDiscogs) {
+              await DCG.completarPeticionPorDiscogs(editId, payload.link_discogs);
+            }
             window.location.href = 'disco.html?id=' + editId;
           } else {
             payload.user_id = user.id;
             const { data: created, error } = await sb.from('discos').insert(payload).select('id').single();
             if (error) throw error;
+            if (payload.link_discogs && DCG.completarPeticionPorDiscogs) {
+              await DCG.completarPeticionPorDiscogs(created.id, payload.link_discogs);
+            }
             window.location.href = 'disco.html?id=' + created.id;
           }
         } catch (err) {
+
           btn.disabled = false; status.style.color = "#d92323"; status.textContent = "Error: " + err.message;
         }
       };
