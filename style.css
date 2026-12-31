@@ -360,6 +360,97 @@ a:hover {
   background: #dc2626;
   color: #ffffff;
 }
+
+/* SUBMENÚ DESPLEGABLE (+MÁS) EN BARRA DE NAVEGACIÓN */
+.dcg-nav-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.dcg-nav-dropbtn {
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e4e4e7;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.12s, color 0.12s;
+}
+
+.dcg-nav-dropdown:hover .dcg-nav-dropbtn,
+.dcg-nav-dropdown.open .dcg-nav-dropbtn,
+.dcg-nav-dropdown.active-parent .dcg-nav-dropbtn {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.dcg-nav-submenu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 155px;
+  background: #18181b;
+  border: 1px solid #3f3f46;
+  border-top: 2px solid #dc2626;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  z-index: 9600;
+  flex-direction: column;
+}
+
+.dcg-nav-dropdown:hover .dcg-nav-submenu,
+.dcg-nav-dropdown.open .dcg-nav-submenu {
+  display: flex;
+}
+
+.dcg-nav-submenu a {
+  border-right: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 9px 14px;
+  width: 100%;
+  text-align: left;
+}
+
+.dcg-nav-submenu a:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 900px) {
+  .dcg-nav-dropdown {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .dcg-nav-dropbtn {
+    width: 100%;
+    justify-content: space-between;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 9px 10px;
+  }
+
+  .dcg-nav-submenu {
+    position: static;
+    box-shadow: none;
+    border: none;
+    border-left: 2px solid #dc2626;
+    background: #111113;
+    width: 100%;
+  }
+
+  .dcg-nav-submenu a {
+    padding-left: 20px !important;
+  }
+}
+
 /* CAJA BLANCA PRINCIPAL */
 .dcg-main-box {
   background: #ffffff;
