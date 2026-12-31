@@ -622,7 +622,7 @@
             if (payload.link_discogs && DCG.completarPeticionPorDiscogs) {
               await DCG.completarPeticionPorDiscogs(editId, payload.link_discogs);
             }
-            window.location.href = 'disco.html?id=' + editId;
+            window.location.href = 'disco.html?id=' + editId + '&live=1';
           } else {
             payload.user_id = user.id;
             const { data: created, error } = await sb.from('discos').insert(payload).select('id').single();
@@ -630,7 +630,7 @@
             if (payload.link_discogs && DCG.completarPeticionPorDiscogs) {
               await DCG.completarPeticionPorDiscogs(created.id, payload.link_discogs);
             }
-            window.location.href = 'disco.html?id=' + created.id;
+            window.location.href = 'disco.html?id=' + created.id + '&live=1';
           }
         } catch (err) {
 
