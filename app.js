@@ -461,11 +461,12 @@ window.DCG = (function() {
             <a href="${currentProfile ? 'paginas.html?v=perfil&u=' + encodeURIComponent(currentProfile.username) : '#'}" 
                onclick="${currentProfile ? '' : 'event.preventDefault();DCG.openAuthModal(\'login\');'}" 
                class="${activePage === 'perfil' ? 'active' : ''}">Perfil</a>
-            <div class="dcg-nav-dropdown ${activePage === 'tutorial' || activePage === 'acerca' ? 'active-parent' : ''}">
+            <div class="dcg-nav-dropdown ${activePage === 'peticiones' || activePage === 'tutorial' || activePage === 'acerca' ? 'active-parent' : ''}">
               <button type="button" class="dcg-nav-dropbtn" onclick="this.parentElement.classList.toggle('open')">
                 +MÁS <span style="font-size:9px;margin-left:3px;">▾</span>
               </button>
               <div class="dcg-nav-submenu">
+                <a href="peticiones.html" class="${activePage === 'peticiones' ? 'active' : ''}">Peticiones</a>
                 <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
                 <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
               </div>
