@@ -254,6 +254,14 @@
 
       const params = new URLSearchParams(window.location.search);
       const discoId = Number(window.DCG_STATIC_DISCO_ID || params.get('id'));
+
+      // Si entran por la URL antigua disco.html?id=XX (sin &live=1), redirigir a la ficha estática SEO /disco/XX.html
+      if (!window.DCG_STATIC_DISCO_ID && discoId && params.get('live') !== '1') {
+        const rootPath = window.location.pathname.replace(/[^/]*$/, '');
+        window.location.replace(`${rootPath}disco/${discoId}.html`);
+        return;
+      }
+
       const mount = document.getElementById('dcg-disco-mount');
       if (!discoId) {
         mount.innerHTML = '<div class="dcg-fa-sheet">Disco no especificado.</div>';
