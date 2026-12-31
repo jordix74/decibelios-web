@@ -226,7 +226,7 @@
 
           const discoLinkHtml = (isDone && p.disco_id)
             ? `<div style="margin-top:6px;">
-                 <a href="disco/${p.disco_id}.html" style="display:inline-flex;align-items:center;gap:4px;background:#15803d;color:#ffffff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:4px;text-decoration:none;">
+                 <a href="disco.html?id=${p.disco_id}" style="display:inline-flex;align-items:center;gap:4px;background:#15803d;color:#ffffff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:4px;text-decoration:none;">
                    💿 Ver Disco Subido #${p.disco_id}
                  </a>
                  ${p.uploader?.username ? `<span style="font-size:11px;color:#166534;margin-left:5px;">por <strong>${DCG.esc(p.uploader.username)}</strong></span>` : ''}
