@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peticiones de Discos — DECIBELIOS</title>
+  <meta name="description" content="Tablón de peticiones musicales de la comunidad DECIBELIOS. Solicita ediciones en vinilo, CD o digital con su enlace de Discogs.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css?v=5">
+  <script>
+    document.write('<scr' + 'ipt src="https://unpkg.com/' + String.fromCharCode(64) + 'supabase/supabase-js' + String.fromCharCode(64) + '2/dist/umd/supabase.js"><\/scr' + 'ipt>');
+  </script>
+  <script src="config.js"></script>
+  <script src="app.js?v=5"></script>
+</head>
+<body>
+  <div class="dcg-container">
+    <div id="dcg-shell-header"></div>
+
+    <main class="dcg-main-box" style="min-height:480px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#18181b;color:#ffffff;padding:11px 16px;margin:0 0 14px 0;border-radius:5px;border-bottom:3px solid #dc2626;">
+        <div>
+          <h1 style="margin:0;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;">
+            🙏 PETICIONES DE LA COMUNIDAD
+          </h1>
+          <div style="font-size:11px;color:#d4d4d8;margin-top:2px;">
+            Pide discos que estés buscando (enlace de Discogs obligatorio). No se mezclan con el catálogo hasta que alguien los suba.
+          </div>
+        </div>
+        <button type="button" id="dcg-btn-toggle-req" class="dcg-top-btn red" style="padding:6px 12px;font-size:11.5px;">
+          + Nueva Petición
+        </button>
+      </div>
+
+      <div id="dcg-req-form-box" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #dc2626;border-radius:5px;padding:14px 16px;margin-bottom:14px;">
+        <div style="font-size:12.5px;font-weight:800;text-transform:uppercase;color:#18181b;margin-bottom:10px;">
+          📝 Solicitar un disco a la comunidad
+        </div>
+        <form id="dcg-req-form">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">
+            <div class="dcg-field" style="margin:0;">
+              <label>Artista *</label>
+              <input type="text" id="req-artista" required placeholder="Ej: Chimo Bayo">
+            </div>
+            <div class="dcg-field" style="margin:0;">
+              <label>Título del Disco / Maxi *</label>
+              <input type="text" id="req-titulo" required placeholder="Ej: Así Me Gusta A Mí (1991)">
+            </div>
+            <div class="dcg-field" style="margin:0;">
+              <label>Formato / Calidad deseada</label>
+              <select id="req-formato">
+                <option value="Cualquiera (MP3 320 / FLAC)">Cualquiera (MP3 320 / FLAC)</option>
+                <option value="MP3 320 kbps">MP3 320 kbps</option>
+                <option value="FLAC / Lossless">FLAC / Lossless</option>
+                <option value="Vinilo Rip">Vinilo Rip</option>
+                <option value="CD Rip">CD Rip</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="dcg-field">
+            <label>Enlace de Discogs (Obligatorio) *</label>
+            <input type="url" id="req-discogs" required placeholder="https://discogs.com...">
+          </div>
+
+          <div class="dcg-field">
+            <label>Notas o detalles de la edición (Opcional)</label>
+            <input type="text" id="req-notas" maxlength="220" placeholder="Ej: Busco la edición española en Max Music con la versión instrumental...">
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span id="req-status" style="font-size:12px;font-weight:700;color:#dc2626;"></span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="dcg-pill-btn" onclick="document.getElementById('dcg-req-form-box').style.display='none'">Cancelar</button>
+              <button type="submit" id="req-submit-btn" class="dcg-dl-unlocked" style="padding:7px 16px;">Publicar Petición</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="dcg-filter-bar" style="margin-bottom:12px;">
+        <input type="text" id="req-search" class="dcg-search-input" style="max-width:260px;" placeholder="Buscar artista, título o usuario...">
+        <select id="req-filter-estado" class="dcg-filter-select">
+          <option value="todas">Estado: Todas</option>
+          <option value="pendiente">🟡 Pendientes</option>
+          <option value="completada">🟢 Completadas</option>
+        </select>
+        <div id="req-counters" style="margin-left:auto;font-size:11.5px;font-weight:700;color:#52525b;"></div>
+      </div>
+
+      <div class="dcg-table-wrap">
+        <table class="dcg-tracker-table dcg-fa-style">
+          <thead>
+            <tr>
+              <th style="width:115px;">Estado</th>
+              <th class="th-left">Disco Solicitado</th>
+              <th style="width:110px;">Discogs</th>
+              <th style="width:120px;">Formato</th>
+              <th style="width:105px;">Pedido por</th>
+              <th style="width:90px;">Votos</th>
+              <th style="width:155px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="dcg-req-tbody">
+            <tr><td colspan="7" style="text-align:center;padding:24px;color:#52525b;">Cargando peticiones...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (async function() {
+      const { user, profile } = await DCG.initSession();
+      DCG.renderShell('peticiones');
+
+      const sb = DCG.sb;
+      const isStaff = profile && (profile.role === 'admin' || profile.role === 'mod');
+      let allPeticiones = [];
+
+      document.getElementById('dcg-btn-toggle-req').onclick = () => {
+        if (!user) {
+          DCG.openAuthModal('login');
+          return;
+        }
+        const box = document.getElementById('dcg-req-form-box');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      };
+
+      document.getElementById('dcg-req-form').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!user) { DCG.openAuthModal('login'); return; }
+
+        const statusEl = document.getElementById('req-status');
+        const btn = document.getElementById('req-submit-btn');
+        const artista = document.getElementById('req-artista').value.trim();
+        const titulo = document.getElementById('req-titulo').value.trim();
+        const formato = document.getElementById('req-formato').value;
+        const discogsUrl = document.getElementById('req-discogs').value.trim();
+        const notas = document.getElementById('req-notas').value.trim();
+
+        if (!/^https?:\/\/(www\.)?discogs\.com\/.+/i.test(discogsUrl)) {
+          statusEl.textContent = '⚠️ El enlace debe ser una URL válida de discogs.com (ej: https://discogs.com...).';
+          return;
+        }
+
+        statusEl.textContent = '';
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+
+        try {
+          const { error } = await sb.from('peticiones').insert({
+            user_id: user.id,
+            artista,
+            titulo,
+            discogs_url: discogsUrl,
+            formato,
+            notas,
+            votos: [user.id],
+            estado: 'pendiente'
+          });
+
+          if (error) throw error;
+
+          document.getElementById('dcg-req-form').reset();
+          document.getElementById('dcg-req-form-box').style.display = 'none';
+          await cargarPeticiones();
+        } catch (err) {
+          statusEl.textContent = 'Error al publicar: ' + err.message;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Publicar Petición';
+        }
+      };
+      async function cargarPeticiones() {
+        const { data, error } = await sb
+          .from('peticiones')
+          .select('*, autor:user_id(username, role), uploader:completado_por(username)')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          document.getElementById('dcg-req-tbody').innerHTML =
+            `<tr><td colspan="7" style="text-align:center;padding:24px;color:#dc2626;">Error al cargar peticiones: ${DCG.esc(error.message)}</td></tr>`;
+          return;
+        }
+
+        allPeticiones = data || [];
+        renderTabla();
+      }
+
+      function renderTabla() {
+        const tbody = document.getElementById('dcg-req-tbody');
+        const q = document.getElementById('req-search').value.trim().toLowerCase();
+        const estFilter = document.getElementById('req-filter-estado').value;
+
+        const pendientesCount = allPeticiones.filter(p => p.estado !== 'completada').length;
+        const completadasCount = allPeticiones.filter(p => p.estado === 'completada').length;
+        document.getElementById('req-counters').innerHTML =
+          `🟡 Pendientes: <strong style="color:#b45309;">${pendientesCount}</strong> &nbsp;|&nbsp; 🟢 Completadas: <strong style="color:#15803d;">${completadasCount}</strong>`;
+
+        const filtradas = allPeticiones.filter(p => {
+          if (estFilter !== 'todas' && p.estado !== estFilter) return false;
+          if (q) {
+            const hay = `${p.artista} ${p.titulo} ${p.notas || ''} ${p.autor?.username || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filtradas.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:26px;color:#52525b;">No hay peticiones en esta vista todavía. ¡Sé el primero en pedir un disco!</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtradas.map(p => {
+          const isDone = p.estado === 'completada';
+          const rowBg = isDone ? 'background:#dcfce7;' : '';
+          const votosArr = Array.isArray(p.votos) ? p.votos : [];
+          const yaVote = user && votosArr.includes(user.id);
+          const autorName = p.autor?.username || 'Usuario';
+          const canDelete = isStaff || (user && p.user_id === user.id);
+
+          const estadoHtml = isDone
+            ? `<span style="display:inline-block;background:#16a34a;color:#ffffff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:4px;text-transform:uppercase;">🟢 Completada</span>`
+            : `<span style="display:inline-block;background:#fef08a;border:1px solid #eab308;color:#854d0e;font-size:10px;font-weight:800;padding:3px 8px;border-radius:4px;text-transform:uppercase;">🟡 Pendiente</span>`;
+
+          const discoLinkHtml = (isDone && p.disco_id)
+            ? `<div style="margin-top:6px;">
+                 <a href="disco/${p.disco_id}.html" style="display:inline-flex;align-items:center;gap:4px;background:#15803d;color:#ffffff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:4px;text-decoration:none;">
+                   💿 Ver Disco Subido #${p.disco_id}
+                 </a>
+                 ${p.uploader?.username ? `<span style="font-size:11px;color:#166534;margin-left:5px;">por <strong>${DCG.esc(p.uploader.username)}</strong></span>` : ''}
+               </div>`
+            : '';
+
+          return `
+            <tr style="${rowBg}">
+              <td style="text-align:center;${rowBg}">${estadoHtml}</td>
+              <td style="${rowBg}">
+                <div style="font-size:13px;font-weight:800;color:#111827;">${DCG.esc(p.artista)} — ${DCG.esc(p.titulo)}</div>
+                <div style="font-size:10.5px;color:#71717a;margin-top:2px;">Solicitado el ${DCG.formatDate(p.created_at)}</div>
+                ${p.notas ? `<div style="font-size:11.5px;color:#3f3f46;margin-top:3px;">💬 ${DCG.esc(p.notas)}</div>` : ''}
+                ${discoLinkHtml}
+              </td>
+              <td style="text-align:center;${rowBg}">
+                <a href="${DCG.esc(p.discogs_url)}" target="_blank" rel="noopener noreferrer" class="dcg-pill-btn" style="font-size:10.5px;padding:4px 8px;" title="Ver ficha en Discogs">
+                  🔗 Discogs
+                </a>
+              </td>
+              <td style="text-align:center;${rowBg}">
+                <span class="dcg-bitrate-pill" style="font-size:10px;">${DCG.esc(p.formato || 'Cualquiera')}</span>
+              </td>
+              <td style="text-align:center;${rowBg}">
+                <a href="paginas.html?v=perfil&u=${encodeURIComponent(autorName)}" class="dcg-uploader-link notranslate">${DCG.esc(autorName)}</a>
+              </td>
+              <td style="text-align:center;${rowBg}">
+                <button type="button" onclick="DCGToggleVoto(${p.id})" class="dcg-pill-btn ${yaVote ? 'liked' : ''}" title="${yaVote ? 'Quitar mi voto' : 'Yo también busco este disco (+1)'}" style="padding:4px 9px;font-weight:800;">
+                  👍 ${votosArr.length}
+                </button>
+              </td>
+              <td style="text-align:center;${rowBg}">
+                <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+                  ${!isDone
+                    ? `<button type="button" onclick="DCGCompletarPeticion(${p.id})" class="dcg-top-btn" style="background:#15803d;border-color:#166534;color:#fff;width:100%;justify-content:center;">✅ Completar</button>`
+                    : (isStaff ? `<button type="button" onclick="DCGReabrirPeticion(${p.id})" class="dcg-pill-btn" style="font-size:10px;padding:3px 7px;">↩️ Reabrir</button>` : '<span style="font-size:11px;font-weight:700;color:#15803d;">✔ Archivado</span>')}
+                  ${canDelete
+                    ? `<button type="button" onclick="DCGBorrarPeticion(${p.id})" class="dcg-top-btn red" style="width:100%;justify-content:center;font-size:10px;">🗑️ Borrar</button>`
+                    : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      window.DCGToggleVoto = async function(reqId) {
+        if (!user) { DCG.openAuthModal('login'); return; }
+        const item = allPeticiones.find(p => p.id === reqId);
+        if (!item) return;
+
+        let votos = Array.isArray(item.votos) ? [...item.votos] : [];
+        if (votos.includes(user.id)) {
+          votos = votos.filter(id => id !== user.id);
+        } else {
+          votos.push(user.id);
+        }
+
+        const { error } = await sb.from('peticiones').update({ votos }).eq('id', reqId);
+        if (!error) {
+          item.votos = votos;
+          renderTabla();
+        }
+      };
+
+      window.DCGCompletarPeticion = async function(reqId) {
+        if (!user) { DCG.openAuthModal('login'); return; }
+        const input = prompt('Introduce el ID o la URL del disco ya subido en DECIBELIOS (ej: 278 o disco/278.html):');
+        if (!input) return;
+
+        const match = input.trim().match(/(\d+)/);
+        if (!match) {
+          alert('No se ha detectado ningún número de ID válido.');
+          return;
+        }
+        const discoId = Number(match[1]);
+
+        const { data: discoExiste } = await sb.from('discos').select('id, artista, titulo').eq('id', discoId).maybeSingle();
+        if (!discoExiste) {
+          alert(`⚠️ No existe ningún disco publicado con el ID #${discoId}. Súbelo primero desde "+ Publicar Disco" y luego pega su ID.`);
+          return;
+        }
+
+        const { error } = await sb.from('peticiones').update({
+          estado: 'completada',
+          disco_id: discoId,
+          completado_por: user.id
+        }).eq('id', reqId);
+
+        if (error) {
+          alert('Error al actualizar la petición: ' + error.message);
+          return;
+        }
+
+        await cargarPeticiones();
+      };
+
+      window.DCGReabrirPeticion = async function(reqId) {
+        if (!isStaff || !confirm('¿Volver a poner esta petición como PENDIENTE?')) return;
+        await sb.from('peticiones').update({ estado: 'pendiente', disco_id: null, completado_por: null }).eq('id', reqId);
+        await cargarPeticiones();
+      };
+
+      window.DCGBorrarPeticion = async function(reqId) {
+        if (!confirm('¿Eliminar esta petición definitivamente?')) return;
+        const { error } = await sb.from('peticiones').delete().eq('id', reqId);
+        if (error) { alert('Error: ' + error.message); return; }
+        await cargarPeticiones();
+      };
+
+      document.getElementById('req-search').addEventListener('input', renderTabla);
+      document.getElementById('req-filter-estado').addEventListener('change', renderTabla);
+
+      await cargarPeticiones();
+      document.body.dataset.dcgLoaded = '1';
+      DCG.hideLoader();
+    })();
+  </script>
+</body>
+</html>
