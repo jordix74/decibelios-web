@@ -1406,3 +1406,160 @@ const _dcgFooterTimer = setInterval(() => {
     clearInterval(_dcgFooterTimer);
   }
 }, 300);
+
+/* =========================================================
+   HOVERCARD DE USUARIO AL PASAR EL RATÓN POR UN NICK
+   ========================================================= */
+(function initUserHovercard() {
+  const userCache = {};
+  let cardEl = null;
+  let showTimer = null;
+  let hideTimer = null;
+  let activeNick = '';
+
+  function ensureCard() {
+    if (cardEl) return cardEl;
+    cardEl = document.createElement('div');
+    cardEl.id = 'dcg-user-hovercard';
+    cardEl.className = 'dcg-user-hovercard';
+    cardEl.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    cardEl.addEventListener('mouseleave', () => scheduleHide());
+    document.body.appendChild(cardEl);
+    return cardEl;
+  }
+
+  function scheduleHide() {
+    clearTimeout(showTimer);
+    hideTimer = setTimeout(() => {
+      if (cardEl) cardEl.classList.remove('open');
+      activeNick = '';
+    }, 220);
+  }
+
+  function extractUsername(anchor) {
+    if (!anchor) return '';
+    const href = anchor.getAttribute('href') || '';
+    if (href.includes('v=perfil') && href.includes('u=')) {
+      try {
+        const uParam = new URL(href, window.location.origin).searchParams.get('u');
+        if (uParam) return uParam.trim();
+      } catch (e) {}
+    }
+    if (anchor.classList.contains('dcg-uploader-link')) {
+      return anchor.textContent.trim();
+    }
+    return '';
+  }
+
+  async function fetchUserCardData(nick) {
+    const key = nick.toLowerCase();
+    if (userCache[key]) return userCache[key];
+
+    const { data: prof } = await DCG.sb
+      .from('profiles')
+      .select('id, username, avatar_url, role, created_at')
+      .ilike('username', nick)
+      .maybeSingle();
+
+    if (!prof) return null;
+
+    const { count } = await DCG.sb
+      .from('discos')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', prof.id);
+
+    const info = { ...prof, discosCount: count || 0 };
+    userCache[key] = info;
+    return info;
+  }
+
+  function positionCard(anchor) {
+    const el = ensureCard();
+    const rect = anchor.getBoundingClientRect();
+    const cardW = 260;
+    const cardH = 148;
+
+    let left = rect.left + (rect.width / 2) - (cardW / 2);
+    if (left < 10) left = 10;
+    if (left + cardW > window.innerWidth - 10) left = window.innerWidth - cardW - 10;
+
+    let top = rect.bottom + 8;
+    if (top + cardH > window.innerHeight - 10) {
+      top = Math.max(10, rect.top - cardH - 8);
+    }
+
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+  }
+
+  async function renderCard(anchor, nick) {
+    const el = ensureCard();
+    activeNick = nick.toLowerCase();
+    positionCard(anchor);
+
+    el.innerHTML = `<div style="padding:18px;text-align:center;font-size:11.5px;color:#71717a;">Cargando ficha de <strong>${DCG.esc(nick)}</strong>...</div>`;
+    el.classList.add('open');
+
+    const info = await fetchUserCardData(nick);
+    if (activeNick !== nick.toLowerCase()) return;
+
+    if (!info) {
+      el.innerHTML = `<div style="padding:14px;text-align:center;font-size:11.5px;color:#71717a;">Usuario no disponible.</div>`;
+      return;
+    }
+
+    const me = DCG.getUser ? DCG.getUser() : null;
+    const isMe = me && me.id === info.id;
+
+    const avHtml = info.avatar_url
+      ? `<img src="${DCG.esc(info.avatar_url)}" class="dcg-hc-av" alt="">`
+      : `<div class="dcg-hc-av-ini">${DCG.esc(info.username.charAt(0).toUpperCase())}</div>`;
+
+    const roleBadge = info.role === 'admin'
+      ? '<span class="dcg-hc-role" style="background:#dc2626;">ADMIN</span>'
+      : (info.role === 'mod'
+        ? '<span class="dcg-hc-role" style="background:#1e3a8a;">MOD</span>'
+        : (info.role === 'colaborador'
+          ? '<span class="dcg-hc-role" style="background:#047857;">COLABORADOR</span>'
+          : '<span class="dcg-hc-role" style="background:#52525b;">MIEMBRO</span>'));
+
+    const pmBtnHtml = !isMe
+      ? `<button type="button" class="dcg-hc-btn red" onclick="document.getElementById('dcg-user-hovercard')?.classList.remove('open');DCG.openPMModal('${DCG.esc(info.username)}')">✉️ Mensaje</button>`
+      : '';
+
+    el.innerHTML = `
+      <div class="dcg-hc-top">
+        ${avHtml}
+        <div class="dcg-hc-meta">
+          <div class="dcg-hc-name notranslate">${DCG.esc(info.username)}</div>
+          <div style="margin-top:3px;">${roleBadge}</div>
+          <div class="dcg-hc-stat">💿 <strong>${info.discosCount}</strong> discos aportados</div>
+        </div>
+      </div>
+      <div class="dcg-hc-actions">
+        <a href="paginas.html?v=perfil&u=${encodeURIComponent(info.username)}" class="dcg-hc-btn dark">👤 Ver Perfil</a>
+        ${pmBtnHtml}
+      </div>
+    `;
+    positionCard(anchor);
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    const anchor = e.target.closest('a');
+    const nick = extractUsername(anchor);
+    if (!nick) return;
+
+    clearTimeout(hideTimer);
+    if (activeNick === nick.toLowerCase() && cardEl && cardEl.classList.contains('open')) return;
+
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => renderCard(anchor, nick), 280);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const anchor = e.target.closest('a');
+    if (extractUsername(anchor)) {
+      scheduleHide();
+    }
+  });
+})();
