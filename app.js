@@ -454,13 +454,24 @@ window.DCG = (function() {
           <button type="button" class="dcg-menu-toggle" onclick="this.parentElement.classList.toggle('open')" aria-label="Abrir menú">
             ☰ MENÚ
           </button>
-          <div class="decibelios-nav-links">
+        <div class="decibelios-nav-links">
             <a href="index.html" class="${activePage === 'inicio' ? 'active' : ''}">Inicio / Catálogo</a>
             <a href="paginas.html?v=estadisticas" class="${activePage === 'estadisticas' ? 'active' : ''}">Estadísticas</a>
             <a href="paginas.html?v=miembros" class="${activePage === 'miembros' ? 'active' : ''}">Miembros</a>
-            <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
-            <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
+            <a href="${currentProfile ? 'paginas.html?v=perfil&u=' + encodeURIComponent(currentProfile.username) : '#'}" 
+               onclick="${currentProfile ? '' : 'event.preventDefault();DCG.openAuthModal(\'login\');'}" 
+               class="${activePage === 'perfil' ? 'active' : ''}">Perfil</a>
+            <div class="dcg-nav-dropdown ${activePage === 'tutorial' || activePage === 'acerca' ? 'active-parent' : ''}">
+              <button type="button" class="dcg-nav-dropbtn" onclick="this.parentElement.classList.toggle('open')">
+                +MÁS <span style="font-size:9px;margin-left:3px;">▾</span>
+              </button>
+              <div class="dcg-nav-submenu">
+                <a href="paginas.html?v=tutorial" class="${activePage === 'tutorial' ? 'active' : ''}">Tutorial</a>
+                <a href="paginas.html?v=acerca" class="${activePage === 'acerca' ? 'active' : ''}">Acerca de</a>
+              </div>
+            </div>
           </div>
+
           <div class="dcg-nav-actions" style="display:flex;align-items:center;gap:8px;margin-left:auto;">
             ${eqHtml}
             <a href="publicar.html" style="color:#ffffff;font-size:11px;font-weight:800;padding:4px 12px;background:#16a34a;border-radius:3px;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">+ Publicar Disco</a>
