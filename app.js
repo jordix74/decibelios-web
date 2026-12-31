@@ -160,6 +160,32 @@ window.DCG = (function() {
         });
       }
 
+   const { data: doneReqs } = await sb.from('peticiones')
+        .select('id, artista, titulo, disco_id, user_id, votos, created_at, uploader:completado_por(username, avatar_url)')
+        .eq('estado', 'completada')
+        .not('disco_id', 'is', null)
+        .order('id', { ascending: false })
+        .limit(20);
+
+      (doneReqs || []).forEach(req => {
+        const votosArr = Array.isArray(req.votos) ? req.votos : [];
+        const meInteresa = req.user_id === currentUser.id || votosArr.includes(currentUser.id);
+        if (!meInteresa) return;
+        const key = 'req_' + req.id;
+        const quien = req.uploader?.username || 'La comunidad';
+        items.push({
+          key,
+          sortId: Number(req.id) * 100000,
+          discoId: req.disco_id,
+          icon: '🎉',
+          username: quien,
+          avatarUrl: req.uploader?.avatar_url || '',
+          text: `¡Tu petición <strong>${esc(req.artista)} - ${esc(req.titulo)}</strong> ya ha sido subida por <strong>${esc(quien)}</strong>!`,
+          date: 'Petición completada',
+          unread: !seenSet.has(key)
+        });
+      });
+
       const visibleItems = items.filter(i => !delSet.has(i.key));
       visibleItems.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
       notificationsList = visibleItems.slice(0, 20);
@@ -1343,6 +1369,25 @@ window.DCG = (function() {
     mentionInChat,
     deleteChatMsg,
     hideLoader,
+    completarPeticionPorDiscogs: async function(discoId, discogsUrl) {
+      if (!currentUser || !discoId || !discogsUrl) return;
+      const m = String(discogsUrl).match(/discogs\.com\/(?:[^\/]+\/)?(release|master)\/(\d+)/i);
+      if (!m) return;
+      const needle = `${m[1].toLowerCase()}/${m[2]}`;
+      const { data: pendientes } = await sb
+        .from('peticiones')
+        .select('id, discogs_url')
+        .eq('estado', 'pendiente');
+      const coincidencias = (pendientes || []).filter(p => (p.discogs_url || '').toLowerCase().includes(needle));
+      for (const req of coincidencias) {
+        await sb.from('peticiones').update({
+          estado: 'completada',
+          disco_id: discoId,
+          completado_por: currentUser.id
+        }).eq('id', req.id);
+      }
+    },
+
     uploadOptimizedImage,
     resolverMuestrasMP3,
     obtenerCalidadesDisco,
