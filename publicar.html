@@ -283,12 +283,17 @@
           else if (/^(Genre|G\u00e9nero):/i.test(line)) getEl("dcg_genres").value = line.split(":").slice(1).join(":").trim();
           if (/^(Style|Estilo):?$/i.test(line) && nextLine) getEl("dcg_styles").value = nextLine;
           else if (/^(Style|Estilo):/i.test(line)) getEl("dcg_styles").value = line.split(":").slice(1).join(":").trim();
-          var refM = line.match(new RegExp("\\" + OB + "(r\\d+|m\\d+)\\" + CB, "i"));
+        var refM = line.match(new RegExp("\\" + OB + "(r\\d+|m\\d+)\\" + CB, "i"));
           if (refM) {
             var codeRef = refM.slice(1).shift();
             getEl("dcg_did").value = OB + codeRef + CB;
             var tipoUrl = codeRef.charAt(0).toLowerCase() === "m" ? "master" : "release";
-            getEl("dcg_durl").value = "https:" + SL + SL + "www." + dDomain + SL + tipoUrl + SL + codeRef.substring(1);
+            var slugRaw = (getEl("dcg_artist").value + "-" + getEl("dcg_album").value)
+              .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^a-zA-Z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "");
+            var slugPart = slugRaw ? "-" + slugRaw : "";
+            getEl("dcg_durl").value = "https:" + SL + SL + "www." + dDomain + SL + tipoUrl + SL + codeRef.substring(1) + slugPart;
           }
         }
         if (labelVal) {
