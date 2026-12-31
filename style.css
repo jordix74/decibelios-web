@@ -2047,3 +2047,128 @@ font[style] {
   border-color: #60a5fa;
   color: #ffffff;
 }
+
+/* =========================================================
+   HOVERCARD DE USUARIO AL PASAR EL RATÓN POR UN NICK
+   ========================================================= */
+.dcg-user-hovercard {
+  position: fixed;
+  width: 260px;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-top: 3px solid #dc2626;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  z-index: 99995;
+  padding: 12px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  pointer-events: none;
+  color: #18181b;
+}
+
+.dcg-user-hovercard.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.dcg-hc-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dcg-hc-av {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e4e4e7;
+  flex-shrink: 0;
+}
+
+.dcg-hc-av-ini {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dcg-hc-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.dcg-hc-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dcg-hc-role {
+  display: inline-block;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.4px;
+}
+
+.dcg-hc-stat {
+  font-size: 11px;
+  color: #52525b;
+  margin-top: 4px;
+}
+
+.dcg-hc-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.dcg-hc-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none !important;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.dcg-hc-btn:hover {
+  opacity: 0.9;
+}
+
+.dcg-hc-btn.dark {
+  background: #18181b;
+  color: #ffffff !important;
+}
+
+.dcg-hc-btn.red {
+  background: #dc2626;
+  color: #ffffff !important;
+}
