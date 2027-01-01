@@ -1563,3 +1563,198 @@ const _dcgFooterTimer = setInterval(() => {
     }
   });
 })();
+
+/* =========================================================
+   MINI-AVATAR EN MENCIONES @USUARIO Y AUTOCOMPLETADO AL TECLA @
+   ========================================================= */
+(function initMentionsSystem() {
+  let membersList = null;
+  let loadingPromise = null;
+  let popupEl = null;
+  let activeTextarea = null;
+  let mentionStartIdx = -1;
+  let selectedIdx = 0;
+  let currentMatches = [];
+
+  async function loadMembers() {
+    if (membersList) return membersList;
+    if (loadingPromise) return loadingPromise;
+    loadingPromise = (async () => {
+      try {
+        const { data } = await DCG.sb
+          .from('profiles')
+          .select('username, avatar_url, role')
+          .order('username', { ascending: true })
+          .limit(500);
+        membersList = (data || []).filter(m => m.username);
+      } catch (e) {
+        membersList = [];
+      }
+      return membersList;
+    })();
+    return loadingPromise;
+  }
+
+  // 1. Inyectar mini-avatar a la izquierda de cada @nick renderizado en la página
+  async function decorateMentions(root = document.body) {
+    const candidates = root.querySelectorAll('.dcg-comment-body, .dcg-chat-msg, .dcg-quote-box');
+    if (!candidates.length) return;
+
+    const list = await loadMembers();
+    if (!list.length) return;
+
+    const mapByNick = {};
+    list.forEach(m => { mapByNick[m.username.toLowerCase()] = m; });
+
+    candidates.forEach(box => {
+      box.querySelectorAll('a, span, strong').forEach(el => {
+        if (el.dataset.dcgAvDone === '1') return;
+        const txt = (el.textContent || '').trim();
+        if (!/^@[a-zA-Z0-9_.-]{2,30}$/.test(txt)) return;
+        const nick = txt.slice(1);
+        const prof = mapByNick[nick.toLowerCase()];
+        if (!prof) return;
+
+        el.dataset.dcgAvDone = '1';
+        const avNode = prof.avatar_url
+          ? `<img src="${DCG.esc(prof.avatar_url)}" class="dcg-mention-av" alt="">`
+          : `<span class="dcg-mention-av-ini">${DCG.esc(prof.username.charAt(0).toUpperCase())}</span>`;
+
+        el.insertAdjacentHTML('beforebegin', avNode);
+      });
+    });
+  }
+
+  // Observar cambios en el DOM para decorar comentarios recién cargados o publicados
+  const obs = new MutationObserver(() => decorateMentions(document.body));
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+    decorateMentions(document.body);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+      decorateMentions(document.body);
+    });
+  }
+
+  // 2. Desplegable de autocompletado al escribir @ en un textarea o input
+  function ensurePopup() {
+    if (popupEl) return popupEl;
+    popupEl = document.createElement('div');
+    popupEl.id = 'dcg-mention-popup';
+    popupEl.className = 'dcg-mention-popup';
+    document.body.appendChild(popupEl);
+    return popupEl;
+  }
+
+  function closePopup() {
+    if (popupEl) popupEl.classList.remove('open');
+    activeTextarea = null;
+    mentionStartIdx = -1;
+    currentMatches = [];
+  }
+
+  function insertMention(username) {
+    if (!activeTextarea || mentionStartIdx < 0) return;
+    const val = activeTextarea.value;
+    const cursor = activeTextarea.selectionStart;
+    const before = val.slice(0, mentionStartIdx);
+    const after = val.slice(cursor);
+    const inserted = '@' + username + ' ';
+    activeTextarea.value = before + inserted + after;
+    const newPos = before.length + inserted.length;
+    activeTextarea.focus();
+    activeTextarea.setSelectionRange(newPos, newPos);
+    closePopup();
+  }
+
+  function renderPopup() {
+    const el = ensurePopup();
+    if (!currentMatches.length || !activeTextarea) {
+      closePopup();
+      return;
+    }
+
+    el.innerHTML = currentMatches.map((m, idx) => {
+      const av = m.avatar_url
+        ? `<img src="${DCG.esc(m.avatar_url)}" class="dcg-mp-av" alt="">`
+        : `<span class="dcg-mp-av-ini">${DCG.esc(m.username.charAt(0).toUpperCase())}</span>`;
+      const roleTag = m.role === 'admin'
+        ? '<span style="font-size:9px;background:#dc2626;color:#fff;padding:1px 4px;border-radius:3px;font-weight:800;">ADMIN</span>'
+        : (m.role === 'mod'
+          ? '<span style="font-size:9px;background:#1e3a8a;color:#fff;padding:1px 4px;border-radius:3px;font-weight:800;">MOD</span>'
+          : (m.role === 'colaborador'
+            ? '<span style="font-size:9px;background:#047857;color:#fff;padding:1px 4px;border-radius:3px;font-weight:800;">COLAB</span>'
+            : ''));
+      return `
+        <div class="dcg-mp-item ${idx === selectedIdx ? 'active' : ''}" data-nick="${DCG.esc(m.username)}">
+          ${av}
+          <span class="dcg-mp-name notranslate">${DCG.esc(m.username)}</span>
+          ${roleTag}
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('.dcg-mp-item').forEach(item => {
+      item.onmousedown = (e) => {
+        e.preventDefault();
+        insertMention(item.dataset.nick);
+      };
+    });
+
+    const rect = activeTextarea.getBoundingClientRect();
+    el.style.left = Math.min(rect.left, window.innerWidth - 230) + 'px';
+    const topAbove = rect.top - Math.min(210, currentMatches.length * 36 + 10);
+    el.style.top = (topAbove > 10 ? topAbove : rect.bottom + 4) + 'px';
+    el.classList.add('open');
+  }
+
+  document.addEventListener('input', async (e) => {
+    const target = e.target;
+    if (!target || (target.tagName !== 'TEXTAREA' && target.id !== 'dcg-chat-input')) return;
+
+    const cursor = target.selectionStart;
+    const textBefore = target.value.slice(0, cursor);
+    const match = textBefore.match(/(^|\s)@([a-zA-Z0-9_.-]{0,25})$/);
+
+    if (!match) {
+      closePopup();
+      return;
+    }
+
+    const query = match[2].toLowerCase();
+    activeTextarea = target;
+    mentionStartIdx = cursor - match[2].length - 1;
+
+    const list = await loadMembers();
+    currentMatches = list
+      .filter(m => m.username.toLowerCase().includes(query))
+      .slice(0, 7);
+    selectedIdx = 0;
+    renderPopup();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!popupEl || !popupEl.classList.contains('open') || !currentMatches.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIdx = (selectedIdx + 1) % currentMatches.length;
+      renderPopup();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIdx = (selectedIdx - 1 + currentMatches.length) % currentMatches.length;
+      renderPopup();
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      insertMention(currentMatches[selectedIdx].username);
+    } else if (e.key === 'Escape') {
+      closePopup();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (popupEl && !popupEl.contains(e.target) && e.target !== activeTextarea) {
+      closePopup();
+    }
+  });
+})();
