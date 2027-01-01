@@ -2172,3 +2172,100 @@ font[style] {
   background: #dc2626;
   color: #ffffff !important;
 }
+
+/* =========================================================
+   MINI-AVATAR EN MENCIONES @USUARIO Y MENÚ AUTOCOMPLETADO
+   ========================================================= */
+.dcg-mention-av {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: -3px;
+  margin-right: 3px;
+  border: 1px solid #cbd5e1;
+  display: inline-block;
+}
+
+.dcg-mention-av-ini {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  vertical-align: -2px;
+  margin-right: 3px;
+  display: inline-block;
+}
+
+.dcg-mention-popup {
+  position: fixed;
+  width: 225px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-top: 2px solid #dc2626;
+  border-radius: 5px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  z-index: 99998;
+  display: none;
+  padding: 4px;
+}
+
+.dcg-mention-popup.open {
+  display: block;
+}
+
+.dcg-mp-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #18181b;
+}
+
+.dcg-mp-item:hover,
+.dcg-mp-item.active {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.dcg-mp-av {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.dcg-mp-av-ini {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dcg-mp-name {
+  font-weight: 800;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
