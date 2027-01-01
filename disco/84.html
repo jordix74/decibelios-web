@@ -615,8 +615,24 @@
         }).join('') || '<div style="color:#6b7280;font-size:12px;padding:6px 0;">Aún no hay comentarios. Escribe <strong>"Muchas gracias"</strong> abajo para desbloquear la descarga.</div>';
 
 
+                const quickPhrases = [
+          { label: '🙏 Muchas gracias', text: 'Muchas gracias ' },
+          { label: '🔥 Discazo, gracias', text: 'Muchas gracias por este discazo ' },
+          { label: '💿 Gracias por compartir', text: 'Muchas gracias por compartir ' },
+          { label: '🇬🇧 Thank you', text: 'Thank you very much ' }
+        ];
+        const quickEmojis = ['🙏', '🔥', '💿', '🎶', '🎧', '❤️', '👏', '🤘', '🥳', '😍', '👍', '⚡'];
+
         const commentFormHtml = user ? `
           <form id="dcg-comm-form" style="margin-top:12px;background:#f8fafc;padding:12px;border:1px solid #e2e8f0;border-radius:5px;">
+            <div class="dcg-comm-toolbar" id="dcg-comm-toolbar">
+              <div class="dcg-ct-phrases">
+                ${quickPhrases.map(p => `<button type="button" class="dcg-ct-phrase-btn" data-insert="${DCG.esc(p.text)}">${p.label}</button>`).join('')}
+              </div>
+              <div class="dcg-ct-emojis">
+                ${quickEmojis.map(em => `<button type="button" class="dcg-ct-emoji-btn" data-insert="${em}" title="Insertar ${em}">${em}</button>`).join('')}
+              </div>
+            </div>
             <textarea id="dcg-comm-text" rows="3" placeholder="Muchas gracias por compartir este discazo..." required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-family:inherit;margin-bottom:8px;"></textarea>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
               <span id="dcg-comm-err" style="color:#dc2626;font-size:11.5px;font-weight:700;"></span>
@@ -624,6 +640,7 @@
             </div>
           </form>
         ` : `
+
           <div style="margin-top:12px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:5px;text-align:center;">
             <strong>Inicia sesión o regístrate</strong> para escribir <em>"Muchas gracias"</em> y desbloquear la descarga.
             <button type="button" class="dcg-top-btn red" style="margin-left:8px;" onclick="DCG.openAuthModal('login')">Entrar</button>
@@ -915,6 +932,27 @@
         }
 
         const cForm = document.getElementById('dcg-comm-form');
+        const commToolbar = document.getElementById('dcg-comm-toolbar');
+        if (commToolbar) {
+          commToolbar.querySelectorAll('button[data-insert]').forEach(btn => {
+            btn.onclick = () => {
+              const ta = document.getElementById('dcg-comm-text');
+              if (!ta) return;
+              const ins = btn.dataset.insert || '';
+              const start = ta.selectionStart ?? ta.value.length;
+              const end = ta.selectionEnd ?? ta.value.length;
+              const before = ta.value.slice(0, start);
+              const after = ta.value.slice(end);
+              const needSpace = before.length > 0 && !/[\s\n]$/.test(before) && ins.length > 2;
+              const finalIns = (needSpace ? ' ' : '') + ins;
+              ta.value = before + finalIns + after;
+              const pos = before.length + finalIns.length;
+              ta.focus();
+              ta.setSelectionRange(pos, pos);
+            };
+          });
+        }
+
         if (cForm) {
           cForm.onsubmit = async (e) => {
             e.preventDefault();
