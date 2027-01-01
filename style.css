@@ -2332,3 +2332,11 @@ font[style] {
   border-color: #cbd5e1;
   transform: scale(1.18);
 }
+
+/* Ajuste responsive del cuadro de comentarios en pantallas pequeñas */
+#dcg-comm-form,
+#dcg-comm-form textarea,
+#dcg-comm-toolbar {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
