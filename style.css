@@ -2269,3 +2269,66 @@ font[style] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* =========================================================
+   BARRA DE RESPUESTAS RÁPIDAS Y EMOTICONOS EN COMENTARIOS
+   ========================================================= */
+.dcg-comm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.dcg-ct-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dcg-ct-phrase-btn {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dcg-ct-phrase-btn:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+.dcg-ct-emojis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.dcg-ct-emoji-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 1;
+  padding: 3px 5px;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s, border-color 0.12s;
+}
+
+.dcg-ct-emoji-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: scale(1.18);
+}
