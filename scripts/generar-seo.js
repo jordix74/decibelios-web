@@ -84,7 +84,12 @@ function escXml(str) {
     const seoTitle = `${d.artista || ''} - ${d.titulo || ''}${extraBits ? ' (' + extraBits + ')' : ''} — DECIBELIOS`;
     const fmtInfo = [d.formato_fisico, d.pais, d.estilos || d.generos].filter(Boolean).join(' • ');
     const descText = `${d.artista || ''} - ${d.titulo || ''}${d.sello ? ' (' + d.sello + ')' : ''}${d.anio ? ', ' + d.anio : ''}.${fmtInfo ? ' ' + fmtInfo + '.' : ''} Consulta la ficha técnica, tracklist y muestras de audio en DECIBELIOS.`;
-    const coverUrl = d.portada || `${BASE_URL}/favicon.png`;
+    let rawCover = (d.portada || '').trim();
+    if (rawCover && !/^https?:\/\//i.test(rawCover)) {
+      rawCover = `${BASE_URL}/${rawCover.replace(/^\/+/, '')}`;
+    }
+    const coverUrl = rawCover || `${BASE_URL}/favicon.png`;
+
 
     const trackLines = (d.tracklist || '')
       .split('\n')
@@ -126,6 +131,12 @@ function escXml(str) {
   <meta property="og:title" content="${escHtml(seoTitle)}">
   <meta property="og:description" content="${escHtml(descText)}">
   <meta property="og:image" content="${escHtml(coverUrl)}">
+  <meta property="og:image:secure_url" content="${escHtml(coverUrl)}">
+  <meta property="og:image:alt" content="${escHtml(seoTitle)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escHtml(seoTitle)}">
+  <meta name="twitter:description" content="${escHtml(descText)}">
+  <meta name="twitter:image" content="${escHtml(coverUrl)}">
   <script>window.DCG_STATIC_DISCO_ID = ${Number(d.id)};</script>
   <script id="dcg-jsonld-album" type="application/ld+json">${JSON.stringify(albumSchema)}</script>`;
 
