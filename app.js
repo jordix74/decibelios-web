@@ -325,10 +325,10 @@ window.DCG = (function() {
     return validas.length >= 2;
   }
 
-  function renderRichText(raw) {
+   function renderRichText(raw) {
     let txt = esc(raw);
-    txt = txt.replace(/\[quote="([^"]+)"\]([\s\S]*?)\[\/quote\]/gi, (_, author, body) => {
-      return `<div class="dcg-quote-box"><strong>${author} escribió:</strong><br>${body.trim()}</div>`;
+    txt = txt.replace(/\[quote=(?:&quot;|"|')?([^\]]+?)(?:&quot;|"|')?\]([\s\S]*?)\[\/quote\]\s*/gi, (_, author, body) => {
+      return `<div class="dcg-quote-box" style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #3b82f6;border-radius:4px;padding:7px 11px;margin:0 0 8px 0;font-size:12px;color:#1e3a8a;"><div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#1d4ed8;margin-bottom:3px;">💬 ${author} escribió:</div><div style="font-style:italic;color:#1e40af;">${body.trim()}</div></div>`;
     });
     txt = txt.replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, (_, body) => {
       return `<div class="dcg-quote-box">${body.trim()}</div>`;
