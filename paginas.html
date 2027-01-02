@@ -334,12 +334,12 @@
 
         document.title = 'Panel de Administración — DECIBELIOS';
 
-        const [{ data: users }, { data: recentComms }, { data: allDiscos }] = await Promise.all([
+        const [{ data: users }, { data: recentComms }, { data: allDiscos }, { data: pendingMejoras }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: true }),
           sb.from('comments').select('id, body, created_at, disco_id, profiles:user_id(username), discos:disco_id(artista, titulo)').order('id', { ascending: false }).limit(15),
-          sb.from('discos').select('id, archive_url, tracklist')
+          sb.from('discos').select('id, archive_url, tracklist'),
+          sb.from('mejoras_calidad').select('id, disco_id, formato, url, creado_en, profiles:user_id(username), discos:disco_id(artista, titulo)').eq('estado', 'pendiente').order('id', { ascending: true })
         ]);
-
 
         const isAdmin = profile.role === 'admin';
 
@@ -374,6 +374,37 @@
                 <span class="db-mod-badge" id="dcg-bunny-badge">Calculando...</span>
               </div>
               <div id="dcg-bunny-storage-box" style="font-size:12px;color:#52525b;">Escaneando carpetas en Bunny CDN...</div>
+            </div>
+          </div>
+
+          <div class="db-mod-card" style="margin-bottom:16px;border-color:${(pendingMejoras || []).length ? '#f59e0b' : '#e4e4e7'};">
+            <div class="db-mod-head" style="${(pendingMejoras || []).length ? 'background:#fffbeb;border-bottom-color:#fde68a;' : ''}">
+              <span>⬆️ MEJORAS DE CALIDAD PENDIENTES (${(pendingMejoras || []).length})</span>
+              <span class="db-mod-badge" style="${(pendingMejoras || []).length ? 'background:#d97706;color:#fff;' : ''}">Validación (+1 descarga)</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${(pendingMejoras || []).map(m => {
+                const dName = m.discos ? `${m.discos.artista} - ${m.discos.titulo}` : `Disco #${m.disco_id}`;
+                const uName = m.profiles?.username || 'Colaborador';
+                return `
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:#fefce8;border:1px solid #fde047;border-radius:5px;">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-size:12px;">
+                        <span style="background:#047857;color:#fff;font-size:10px;font-weight:800;padding:1.5px 6px;border-radius:3px;margin-right:5px;">${DCG.esc(m.formato)}</span>
+                        <a href="disco.html?id=${m.disco_id}&live=1" style="font-weight:800;color:#111827;">${DCG.esc(dName)}</a>
+                      </div>
+                      <div style="font-size:11px;color:#52525b;margin-top:3px;">
+                        Propuesto por <strong>${DCG.esc(uName)}</strong> • ${DCG.formatDate(m.creado_en)}
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <a href="${DCG.esc(m.url)}" target="_blank" rel="noopener noreferrer" class="dcg-pill-btn" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:800;text-decoration:none;">🔗 Probar enlace</a>
+                      <button type="button" class="dcg-pill-btn" style="background:#dcfce7;border-color:#16a34a;color:#15803d;font-weight:800;" onclick="DCGAdminResolverMejora(${m.id}, 'aprobar')">✅ Validar (+1)</button>
+                      <button type="button" class="dcg-top-btn red" onclick="DCGAdminResolverMejora(${m.id}, 'rechazar')">🗑️ Rechazar</button>
+                    </div>
+                  </div>
+                `;
+              }).join('') || '<div style="color:#6b7280;font-size:12px;">No hay mejoras de calidad pendientes de revisión.</div>'}
             </div>
           </div>
 
@@ -466,6 +497,20 @@
           if (error) { alert('Error: ' + error.message); return; }
           window.location.reload();
         };
+
+        window.DCGAdminResolverMejora = async function(mejoraId, accion) {
+          const msg = accion === 'aprobar'
+            ? '¿Validar esta mejora de calidad? Se publicará en el disco y se sumará +1 descarga al colaborador.'
+            : '¿Rechazar y descartar esta mejora de calidad?';
+          if (!confirm(msg)) return;
+          const { error } = await sb.rpc('resolver_mejora_calidad', {
+            p_mejora_id: mejoraId,
+            p_accion: accion
+          });
+          if (error) { alert('Error: ' + error.message); return; }
+          window.location.reload();
+        };
+   
            window.DCGAdminExportCSV = async function() {
           const btn = document.getElementById('dcg-btn-export-csv');
           const origText = btn ? btn.textContent : '';
@@ -803,7 +848,7 @@
               <br /><br />
               Todas las ediciones del archivo parten como base en máxima calidad <strong>MP3 320 kbps</strong> para ofrecer una escucha fiel y ligera, y gracias al sistema colaborativo de <strong>mejora de calidad</strong>, cualquier edición puede ampliarse también con versiones sin pérdida (<strong>FLAC, WAV, AIFF o HI-RES 24-bit</strong>) aportadas por la comunidad.
               <br /><br />
-              <strong>Normas de descarga y colaboración:</strong> Al registrarte dispones de <strong>20 descargas gratuitas</strong> (a un máximo de <strong>3 discos cada 24 horas</strong>). Una vez agotadas esas 20 descargas iniciales, para seguir descargando deberás aportar música al archivo: <strong>por cada disco que subas obtendrás 5 descargas adicionales</strong>. Si deseas colaborar aportando discos, envíame un <a href="paginas.html?v=perfil&u=L3G3Nd" style="color:#dc2626; font-weight:700; text-decoration:underline;">mensaje</a> para darte rango de colaborador.
+              <strong>Normas de descarga y colaboración:</strong> Al registrarte dispones de <strong>20 descargas gratuitas</strong> (a un máximo de <strong>3 discos cada 24 horas</strong>). Una vez agotadas esas 20 descargas iniciales, para seguir descargando deberás aportar música al archivo: <strong>por cada disco que subas obtendrás 5 descargas adicionales</strong>, y <strong>por cada disco al que mejores su calidad (FLAC, WAV, AIFF o HI-RES) obtendrás 1 descarga adicional una vez validada</strong>. Si deseas colaborar aportando discos o mejoras de calidad, envíame un <a href="paginas.html?v=perfil&u=L3G3Nd" style="color:#dc2626; font-weight:700; text-decoration:underline;">mensaje</a> para darte rango de colaborador.
               <br /><br />
               Disfruta del contenido publicado en la web y, si un disco te gusta, mi recomendación es siempre apoyar a los artistas y sellos haciéndote con la copia en formato físico.
               <br /><br />
