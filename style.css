@@ -2516,3 +2516,38 @@ font[style] {
     order: 3;
   }
 }
+
+/* =========================================================
+   BOTÓN MOSTRAR/OCULTAR CONTRASEÑA (OJO) EN MODAL AUTH
+   ========================================================= */
+.dcg-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dcg-pass-wrap input {
+  padding-right: 36px !important;
+}
+
+.dcg-pass-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.dcg-pass-toggle:hover {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.08);
+}
