@@ -2342,7 +2342,7 @@ font[style] {
 }
 
 /* =========================================================
-   FILA SUPERIOR BUSCADOR + CONTADOR UPLOAD / DOWNLOAD
+   FILA SUPERIOR BUSCADOR CON LUPA + CONTADOR UPLOAD / DOWNLOAD
    ========================================================= */
 .dcg-top-search-row {
   display: flex;
@@ -2353,11 +2353,42 @@ font[style] {
   margin-bottom: 8px;
 }
 
+.dcg-search-group {
+  display: inline-flex;
+  align-items: stretch;
+  flex: 1 1 220px;
+  max-width: 295px;
+}
+
 .dcg-top-search-input {
-  flex: 1 1 260px;
-  max-width: 420px;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 31px;
   font-size: 12.5px;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-right: none !important;
+}
+
+.dcg-search-lupa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 31px;
+  background: #18181b;
+  border: 1px solid #18181b;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.dcg-search-lupa-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
 }
 
 .dcg-ratio-box {
@@ -2400,7 +2431,7 @@ font[style] {
 }
 
 @media (max-width: 720px) {
-  .dcg-top-search-input {
+  .dcg-search-group {
     max-width: 100%;
     width: 100%;
   }
