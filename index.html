@@ -27,9 +27,16 @@
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
 
-    <main class="dcg-main-box">
+        <main class="dcg-main-box">
+      <div class="dcg-top-search-row">
+        <input type="text" id="dcg-q" class="dcg-search-input dcg-top-search-input" placeholder="Buscar artista, título, sello, año, estilo...">
+        <div id="dcg-ratio-box" class="dcg-ratio-box" title="Saldo gratuito: 20 descargas + 5 por cada disco subido (máx. 3/24h)">
+          <span class="dcg-ratio-item"><span class="dcg-arrow-up">▲</span> Upload: <strong id="dcg-up-count">0</strong></span>
+          <span class="dcg-ratio-sep">|</span>
+          <span class="dcg-ratio-item"><span class="dcg-arrow-down">▼</span> Download: <strong id="dcg-down-count">0 / 20</strong></span>
+        </div>
+      </div>
       <div class="dcg-filter-bar">
-        <input type="text" id="dcg-q" class="dcg-search-input" style="flex:1 1 120px;max-width:145px;" placeholder="Buscar...">
         <select id="dcg-f-fmt" class="dcg-filter-select">
           <option value="">Formatos</option>
           <option value="VINILO">Vinilo</option>
@@ -128,11 +135,24 @@
       let seenDiscos = {};
       try { seenDiscos = JSON.parse(localStorage.getItem('dcg_seen_discos') || '{}'); } catch (e) {}
 
-      // 1. Cargar estadísticas, desplegables y usuarios en paralelo
-      const [{ data: stats }, { data: latestUsers, count: usersCount }] = await Promise.all([
+    // 1. Cargar estadísticas, desplegables, usuarios y ratio en paralelo
+      const [{ data: stats }, { data: latestUsers, count: usersCount }, { data: ratioData }] = await Promise.all([
         sb.rpc('obtener_estadisticas_archivo'),
-        sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false })
+        sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false }),
+        user ? sb.rpc('obtener_ratio_usuario') : Promise.resolve({ data: null })
       ]);
+
+      const ratioBox = document.getElementById('dcg-ratio-box');
+      if (ratioBox) {
+        if (user && ratioData && ratioData.logged) {
+          document.getElementById('dcg-up-count').textContent = ratioData.uploads;
+          document.getElementById('dcg-down-count').textContent = ratioData.unlimited
+            ? `${ratioData.downloads} (∞)`
+            : `${ratioData.downloads} / ${ratioData.cupo}`;
+        } else {
+          ratioBox.innerHTML = `<span class="dcg-ratio-item" style="color:#71717a;">🔒 Inicia sesión para ver tu contador (<span class="dcg-arrow-up">▲</span> Upload / <span class="dcg-arrow-down">▼</span> Download)</span>`;
+        }
+      }
 
       const safeStats = stats || {};
       const totalArchivo = Number(safeStats.total_discos) || 0;
