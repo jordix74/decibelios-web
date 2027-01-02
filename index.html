@@ -26,10 +26,14 @@
 <body>
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
-
-        <main class="dcg-main-box">
+<main class="dcg-main-box">
       <div class="dcg-top-search-row">
-        <input type="text" id="dcg-q" class="dcg-search-input dcg-top-search-input" placeholder="Buscar artista, título, sello, año, estilo...">
+        <div class="dcg-search-group">
+          <input type="text" id="dcg-q" class="dcg-search-input dcg-top-search-input" placeholder="Buscar artista, título, sello, año...">
+          <button type="button" id="dcg-btn-search" class="dcg-search-lupa-btn" title="Buscar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </button>
+        </div>
         <div id="dcg-ratio-box" class="dcg-ratio-box" title="Saldo gratuito: 20 descargas + 5 por cada disco subido (máx. 3/24h)">
           <span class="dcg-ratio-item"><span class="dcg-arrow-up">▲</span> Upload: <strong id="dcg-up-count">0</strong></span>
           <span class="dcg-ratio-sep">|</span>
@@ -502,10 +506,11 @@
         fetchAndRenderPage(scrollToTop);
       }
 
-      document.getElementById('dcg-q').addEventListener('input', () => {
+       document.getElementById('dcg-q').addEventListener('input', () => {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => applyFilters(false), 260);
       });
+      document.getElementById('dcg-btn-search').addEventListener('click', () => applyFilters(false));
       document.getElementById('dcg-f-fmt').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-f-artista').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-f-anio').addEventListener('change', () => applyFilters(false));
