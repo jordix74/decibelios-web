@@ -186,6 +186,53 @@ window.DCG = (function() {
         });
       });
 
+             if (currentProfile && (currentProfile.role === 'admin' || currentProfile.role === 'mod')) {
+        const { data: pendMejoras } = await sb.from('mejoras_calidad')
+          .select('id, disco_id, formato, creado_en, profiles:user_id(username, avatar_url), discos:disco_id(artista, titulo)')
+          .eq('estado', 'pendiente')
+          .order('id', { ascending: false })
+          .limit(15);
+
+        (pendMejoras || []).forEach(m => {
+          const key = 'mej_pend_' + m.id;
+          const dName = m.discos ? `${m.discos.artista} - ${m.discos.titulo}` : `Disco #${m.disco_id}`;
+          items.push({
+            key,
+            sortId: Number(m.id) * 100000 + 50000,
+            href: 'paginas.html?v=admin',
+            icon: '⬆️',
+            username: m.profiles?.username || 'Colaborador',
+            avatarUrl: m.profiles?.avatar_url || '',
+            text: `<strong>${esc(m.profiles?.username || 'Colaborador')}</strong> propone mejora <strong>${esc(m.formato)}</strong> en <strong>${esc(dName)}</strong>`,
+            date: m.creado_en ? formatDate(m.creado_en) : 'Pendiente de validar',
+            unread: !seenSet.has(key)
+          });
+        });
+      }
+
+      const { data: okMejoras } = await sb.from('mejoras_calidad')
+        .select('id, disco_id, formato, revisado_en, discos:disco_id(artista, titulo)')
+        .eq('user_id', currentUser.id)
+        .eq('estado', 'aprobada')
+        .order('id', { ascending: false })
+        .limit(15);
+
+      (okMejoras || []).forEach(m => {
+        const key = 'mej_ok_' + m.id;
+        const dName = m.discos ? `${m.discos.artista} - ${m.discos.titulo}` : `Disco #${m.disco_id}`;
+        items.push({
+          key,
+          sortId: Number(m.id) * 100000,
+          discoId: m.disco_id,
+          icon: '🎉',
+          username: 'DECIBELIOS',
+          avatarUrl: '',
+          text: `¡Tu mejora <strong>${esc(m.formato)}</strong> en <strong>${esc(dName)}</strong> ha sido validada! (<strong>+1 descarga</strong> añadida)`,
+          date: m.revisado_en ? formatDate(m.revisado_en) : 'Validada',
+          unread: !seenSet.has(key)
+        });
+      });
+
       const visibleItems = items.filter(i => !delSet.has(i.key));
       visibleItems.sort((a, b) => (b.unread - a.unread) || (b.sortId - a.sortId));
       notificationsList = visibleItems.slice(0, 20);
