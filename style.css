@@ -2530,6 +2530,11 @@ font[style] {
   padding-right: 36px !important;
 }
 
+.dcg-pass-wrap input::-ms-reveal,
+.dcg-pass-wrap input::-ms-clear {
+  display: none !important;
+}
+
 .dcg-pass-toggle {
   position: absolute;
   right: 8px;
@@ -2551,3 +2556,4 @@ font[style] {
   opacity: 1;
   transform: translateY(-50%) scale(1.08);
 }
+
