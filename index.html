@@ -164,16 +164,12 @@
         reqBadgeEl.style.display = 'inline-flex';
       }
 
-      const ratioBox = document.getElementById('dcg-ratio-box');
-      if (ratioBox) {
-        if (user && ratioData && ratioData.logged) {
-          document.getElementById('dcg-up-count').textContent = ratioData.uploads;
-          document.getElementById('dcg-down-count').textContent = ratioData.unlimited
-            ? `${ratioData.downloads}`
-            : `${ratioData.downloads} / ${ratioData.cupo}`;
-        } else {
-          ratioBox.innerHTML = `<span class="dcg-ratio-item" style="color:#71717a;">🔒 Inicia sesión para ver tu contador (<span class="dcg-arrow-up">▲</span> Upload / <span class="dcg-arrow-down">▼</span> Download)</span>`;
-        }
+    const ratioBox = document.getElementById('dcg-ratio-box');
+      if (ratioBox && user && ratioData && ratioData.logged) {
+        document.getElementById('dcg-up-count').textContent = ratioData.uploads;
+        document.getElementById('dcg-down-count').textContent = ratioData.unlimited
+          ? `${ratioData.downloads}`
+          : `${ratioData.downloads} / ${ratioData.cupo}`;
       }
 
       const safeStats = stats || {};
