@@ -334,12 +334,22 @@
 
         document.title = 'Panel de Administración — DECIBELIOS';
 
-        const [{ data: users }, { data: recentComms }, { data: allDiscos }, { data: pendingMejoras }] = await Promise.all([
+        const [{ data: users }, { data: recentComms }, { data: allDiscos }, { data: rawMejoras }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: true }),
           sb.from('comments').select('id, body, created_at, disco_id, profiles:user_id(username), discos:disco_id(artista, titulo)').order('id', { ascending: false }).limit(15),
-          sb.from('discos').select('id, archive_url, tracklist'),
-          sb.from('mejoras_calidad').select('id, disco_id, formato, url, creado_en, profiles:user_id(username), discos:disco_id(artista, titulo)').eq('estado', 'pendiente').order('id', { ascending: true })
+          sb.from('discos').select('id, artista, titulo, archive_url, tracklist'),
+          sb.from('mejoras_calidad').select('*').eq('estado', 'pendiente').order('id', { ascending: true })
         ]);
+
+        const pendingMejoras = (rawMejoras || []).map(m => {
+          const uObj = (users || []).find(u => u.id === m.user_id);
+          const dObj = (allDiscos || []).find(d => d.id === m.disco_id);
+          return {
+            ...m,
+            profiles: { username: uObj?.username || 'Colaborador' },
+            discos: dObj ? { artista: dObj.artista, titulo: dObj.titulo } : null
+          };
+        });
 
         const isAdmin = profile.role === 'admin';
 
