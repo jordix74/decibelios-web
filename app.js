@@ -186,24 +186,23 @@ window.DCG = (function() {
         });
       });
 
-             if (currentProfile && (currentProfile.role === 'admin' || currentProfile.role === 'mod')) {
+     if (currentProfile && (currentProfile.role === 'admin' || currentProfile.role === 'mod')) {
         const { data: pendMejoras } = await sb.from('mejoras_calidad')
-          .select('id, disco_id, formato, creado_en, profiles:user_id(username, avatar_url), discos:disco_id(artista, titulo)')
+          .select('id, disco_id, user_id, formato, creado_en')
           .eq('estado', 'pendiente')
           .order('id', { ascending: false })
           .limit(15);
 
         (pendMejoras || []).forEach(m => {
           const key = 'mej_pend_' + m.id;
-          const dName = m.discos ? `${m.discos.artista} - ${m.discos.titulo}` : `Disco #${m.disco_id}`;
           items.push({
             key,
             sortId: Number(m.id) * 100000 + 50000,
             href: 'paginas.html?v=admin',
             icon: '⬆️',
-            username: m.profiles?.username || 'Colaborador',
-            avatarUrl: m.profiles?.avatar_url || '',
-            text: `<strong>${esc(m.profiles?.username || 'Colaborador')}</strong> propone mejora <strong>${esc(m.formato)}</strong> en <strong>${esc(dName)}</strong>`,
+            username: 'Colaborador',
+            avatarUrl: '',
+            text: `Nueva mejora pendiente en formato <strong>${esc(m.formato)}</strong> (Disco #${m.disco_id})`,
             date: m.creado_en ? formatDate(m.creado_en) : 'Pendiente de validar',
             unread: !seenSet.has(key)
           });
