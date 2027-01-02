@@ -27,17 +27,27 @@
   <div class="dcg-container">
     <div id="dcg-shell-header"></div>
 <main class="dcg-main-box">
-      <div class="dcg-top-search-row">
+            <div class="dcg-top-search-row">
         <div class="dcg-search-group">
           <input type="text" id="dcg-q" class="dcg-search-input dcg-top-search-input" placeholder="Buscar artista, título, sello, año...">
           <button type="button" id="dcg-btn-search" class="dcg-search-lupa-btn" title="Buscar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           </button>
         </div>
+
+        <div class="dcg-quick-pills" id="dcg-quick-pills">
+          <button type="button" class="dcg-qpill" data-decade="198">80s</button>
+          <button type="button" class="dcg-qpill" data-decade="199">90s</button>
+          <button type="button" class="dcg-qpill" data-decade="200">2000s</button>
+          <a href="peticiones.html" class="dcg-qpill req" id="dcg-qpill-req" title="Ver tablón de peticiones de la comunidad">
+            🙏 Peticiones <span id="dcg-req-badge" class="dcg-qpill-badge" style="display:none;">0</span>
+          </a>
+        </div>
+
         <div id="dcg-ratio-box" class="dcg-ratio-box" title="Saldo gratuito: 20 descargas + 5 por cada disco subido (máx. 3/24h)">
           <span class="dcg-ratio-item"><span class="dcg-arrow-up">▲</span> Upload: <strong id="dcg-up-count">0</strong></span>
           <span class="dcg-ratio-sep">|</span>
-          <span class="dcg-ratio-item"><span class="dcg-arrow-down">▼</span> Download: <strong id="dcg-down-count">0 / 20</strong></span>
+          <span class="dcg-ratio-item"><span class="dcg-arrow-down">▼</span> Download: <strong id="dcg-down-count">0</strong></span>
         </div>
       </div>
       <div class="dcg-filter-bar">
@@ -76,7 +86,6 @@
       </div>
       
       <div class="dcg-table-wrap">
-
         <table class="dcg-tracker-table dcg-fa-style">
           <thead>
             <tr>
@@ -136,15 +145,23 @@
 
       let currentPage = 1;
       let searchTimer = null;
+      let activeDecade = '';
       let seenDiscos = {};
       try { seenDiscos = JSON.parse(localStorage.getItem('dcg_seen_discos') || '{}'); } catch (e) {}
 
-    // 1. Cargar estadísticas, desplegables, usuarios y ratio en paralelo
-      const [{ data: stats }, { data: latestUsers, count: usersCount }, { data: ratioData }] = await Promise.all([
+          // 1. Cargar estadísticas, desplegables, usuarios, ratio y peticiones pendientes en paralelo
+      const [{ data: stats }, { data: latestUsers, count: usersCount }, { data: ratioData }, { count: pendingReqsCount }] = await Promise.all([
         sb.rpc('obtener_estadisticas_archivo'),
         sb.from('profiles').select('id, username, role, last_seen, created_at', { count: 'exact' }).order('created_at', { ascending: false }),
-        user ? sb.rpc('obtener_ratio_usuario') : Promise.resolve({ data: null })
+        user ? sb.rpc('obtener_ratio_usuario') : Promise.resolve({ data: null }),
+        sb.from('peticiones').select('*', { count: 'exact', head: true }).eq('estado', 'pendiente')
       ]);
+
+      const reqBadgeEl = document.getElementById('dcg-req-badge');
+      if (reqBadgeEl && (pendingReqsCount || 0) > 0) {
+        reqBadgeEl.textContent = pendingReqsCount;
+        reqBadgeEl.style.display = 'inline-flex';
+      }
 
       const ratioBox = document.getElementById('dcg-ratio-box');
       if (ratioBox) {
@@ -230,6 +247,7 @@
         if (estilo) query = query.or(`estilos.ilike.%${estilo}%,generos.ilike.%${estilo}%`);
         if (sello) query = query.or(`sello.eq.${sello},sello.like.${sello} - %`);
         if (saga) query = query.ilike('saga', saga);
+        if (activeDecade) query = query.like('anio', `${activeDecade}%`);
 
         if (q) {
           const safeQ = q.replace(/[,()]/g, ' ').trim();
@@ -519,17 +537,29 @@
       document.getElementById('dcg-f-saga').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-f-orden').addEventListener('change', () => applyFilters(false));
       document.getElementById('dcg-btn-reset').addEventListener('click', () => {
-        document.getElementById('dcg-q').value = '';
-        document.getElementById('dcg-f-fmt').value = '';
-        document.getElementById('dcg-f-artista').value = '';
-        document.getElementById('dcg-f-anio').value = '';
-        document.getElementById('dcg-f-estilo').value = '';
-        document.getElementById('dcg-f-sello').value = '';
-        document.getElementById('dcg-f-saga').value = '';
-        document.getElementById('dcg-f-orden').value = 'recientes';
+      document.getElementById('dcg-q').value = '';
+      document.getElementById('dcg-f-fmt').value = '';
+      document.getElementById('dcg-f-artista').value = '';
+      document.getElementById('dcg-f-anio').value = '';
+      document.getElementById('dcg-f-estilo').value = '';
+      document.getElementById('dcg-f-sello').value = '';
+      document.getElementById('dcg-f-saga').value = '';
+      document.getElementById('dcg-f-orden').value = 'recientes';
+      activeDecade = '';
+      document.querySelectorAll('#dcg-quick-pills button.dcg-qpill').forEach(b => b.classList.remove('active'));
         applyFilters(false);
       });
 
+       document.querySelectorAll('#dcg-quick-pills button.dcg-qpill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dec = btn.dataset.decade || '';
+          activeDecade = activeDecade === dec ? '' : dec;
+          document.querySelectorAll('#dcg-quick-pills button.dcg-qpill').forEach(b => {
+            b.classList.toggle('active', b.dataset.decade === activeDecade);
+          });
+          applyFilters(false);
+        });
+      });
 
       window.DCGFilterByTag = function(tagVal) {
         const cleanVal = String(tagVal || '').trim();
