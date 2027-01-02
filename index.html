@@ -405,11 +405,14 @@
           ? onlineUsers.map(formatUserLink).join(', ')
           : '<span style="color:#71717a;">Ninguno en este momento</span>';
 
-        const last24hUsers = (latestUsers || [])
+          const last24hUsers = (latestUsers || [])
           .filter(p => p.last_seen && new Date(p.last_seen).getTime() >= oneDayAgo)
           .sort((a, b) => new Date(b.last_seen).getTime() - new Date(a.last_seen).getTime());
         const last24hHtml = last24hUsers.length
-          ? last24hUsers.map(formatUserLink).join(', ')
+          ? last24hUsers.slice(0, 7).map(formatUserLink).join(', ') +
+            (last24hUsers.length > 7
+              ? ' <a href="paginas.html?v=miembros" title="Ver todos los miembros conectados" style="color:#71717a;font-weight:800;text-decoration:none;">...</a>'
+              : '')
           : '<span style="color:#71717a;">Ninguno en las últimas 24h</span>';
 
              const { data: guestCountData } = await sb.rpc('registrar_y_contar_invitados', {
