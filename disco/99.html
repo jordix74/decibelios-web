@@ -846,7 +846,7 @@
      }
 
 
-        const qualForm = document.getElementById('dcg-quality-form');
+                const qualForm = document.getElementById('dcg-quality-form');
         if (qualForm) {
           qualForm.onsubmit = async (e) => {
             e.preventDefault();
@@ -855,44 +855,53 @@
             const url = document.getElementById('dcg-qual-url').value.trim();
             if (!fmt || !url) return;
 
-            statusEl.style.color = '#52525b';
-            statusEl.textContent = 'Guardando calidad...';
+            if (isStaff) {
+              statusEl.style.color = '#52525b';
+              statusEl.textContent = 'Guardando calidad...';
 
-            let actuales = disco.enlaces_descarga;
-            if (typeof actuales === 'string') {
-              try { actuales = JSON.parse(actuales); } catch (err) { actuales = {}; }
-            }
-            if (!actuales || typeof actuales !== 'object') actuales = {};
+              const { error: upErr } = await sb.rpc('gestionar_calidad_disco', {
+                p_disco_id: discoId,
+                p_accion: 'add',
+                p_formato: fmt,
+                p_url: url
+              });
 
-            const nuevosEnlaces = {
-              ...actuales,
-              [fmt]: {
-                url,
-                autor: profile?.username || 'Colaborador'
+              if (upErr) {
+                statusEl.style.color = '#dc2626';
+                statusEl.textContent = 'Error al guardar: ' + upErr.message;
+                return;
               }
-            };
 
-             const { error: upErr } = await sb.rpc('gestionar_calidad_disco', {
+              if (!disco.enlaces_descarga || typeof disco.enlaces_descarga !== 'object') disco.enlaces_descarga = {};
+              disco.enlaces_descarga[fmt] = { url, autor: profile?.username || 'Admin' };
+              if (!Array.isArray(disco.formatos_disponibles)) disco.formatos_disponibles = [disco.bitrate || 'MP3 320 kbps'];
+              if (!disco.formatos_disponibles.includes(fmt)) disco.formatos_disponibles.push(fmt);
+
+              document.getElementById('dcg-quality-modal').classList.remove('open');
+              renderFull();
+              return;
+            }
+
+            statusEl.style.color = '#52525b';
+            statusEl.textContent = 'Enviando propuesta para validación...';
+
+            const { error: propErr } = await sb.rpc('proponer_mejora_calidad', {
               p_disco_id: discoId,
-              p_accion: 'add',
               p_formato: fmt,
               p_url: url
             });
 
-            if (upErr) {
+            if (propErr) {
               statusEl.style.color = '#dc2626';
-              statusEl.textContent = 'Error al guardar: ' + upErr.message;
+              statusEl.textContent = propErr.message;
               return;
             }
 
-            if (!disco.enlaces_descarga || typeof disco.enlaces_descarga !== 'object') disco.enlaces_descarga = {};
-            disco.enlaces_descarga[fmt] = { url, autor: profile?.username || 'Colaborador' };
-            if (!Array.isArray(disco.formatos_disponibles)) disco.formatos_disponibles = [disco.bitrate || 'MP3 320 kbps'];
-            if (!disco.formatos_disponibles.includes(fmt)) disco.formatos_disponibles.push(fmt);
-
             document.getElementById('dcg-quality-modal').classList.remove('open');
-            renderFull();
-
+            mostrarAvisoModal(
+              '⏳ Mejora enviada para validación',
+              `Tu enlace en formato <strong>${DCG.esc(fmt)}</strong> ha quedado pendiente de revisión por la administración.<br><br>En cuanto sea validado se publicará en la ficha y sumarás <strong>+1 descarga</strong> en tu contador.`
+            );
           };
         }
 
