@@ -641,14 +641,30 @@ window.DCG = (function() {
     panel.id = 'dcg-chat-panel';
     panel.className = 'dcg-chat-panel' + (chatOpen ? ' open' : '');
 
-    const emojis = ['💿', '🎶', '🔥', '👍', '🎧', '🎸', '🤘', '❤️', '😂', '👏', '🙌', '👀'];
+        const emojis = ['💿', '🎶', '🔥', '👍', '🎧', '🎸', '🤘', '❤️', '😂', '👏', '🙌', '👀'];
     const emojiBarHtml = emojis
       .map(em => `<button type="button" class="dcg-emoji-btn" onclick="DCG.insertChatEmoji('${em}')" title="Insertar ${em}">${em}</button>`)
       .join('');
 
+    const mediaBtnsHtml = `
+      <span class="dcg-chat-media-sep"></span>
+      <input type="file" id="dcg-chat-img-file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" onchange="DCG.handleChatImageUpload(this)">
+      <button type="button" id="dcg-chat-img-btn" class="dcg-chat-media-btn" onclick="document.getElementById('dcg-chat-img-file').click()" title="Subir imagen al chat">🖼️ Imagen</button>
+      <button type="button" id="dcg-chat-gif-btn" class="dcg-chat-media-btn" onclick="DCG.toggleChatGifPicker()" title="Buscar GIF animado">GIF</button>
+    `;
+
     const inputHtml = (currentUser && currentProfile)
       ? `
-        <div class="dcg-chat-emojis">${emojiBarHtml}</div>
+        <div class="dcg-gif-picker" id="dcg-gif-picker">
+          <div class="dcg-gif-search-row">
+            <input type="text" id="dcg-gif-search-input" class="dcg-gif-search-input" placeholder="Buscar GIFs animados (ej: vinyl, dj, rock, applause...)" autocomplete="off">
+            <button type="button" class="dcg-top-btn" onclick="DCG.toggleChatGifPicker()">✕</button>
+          </div>
+          <div class="dcg-gif-grid" id="dcg-gif-grid">
+            <div style="grid-column:1/-1;text-align:center;color:#71717a;font-size:11.5px;padding:14px;">Cargando GIFs...</div>
+          </div>
+        </div>
+        <div class="dcg-chat-emojis">${emojiBarHtml}${mediaBtnsHtml}</div>
         <form class="dcg-chat-form" id="dcg-chat-form">
           <input type="text" id="dcg-chat-input" class="dcg-chat-input" maxlength="350" placeholder="Escribe un mensaje... (usa @nick para mencionar o #ID para enlazar un disco)" autocomplete="off" required>
           <button type="submit" class="dcg-chat-send">Enviar</button>
@@ -747,13 +763,146 @@ window.DCG = (function() {
 
     return panel;
   }
+
+     let gifSearchTimer = null;
+
+  async function sendChatRawMessage(bodyText) {
+    if (!bodyText || !currentUser || !currentProfile) return;
+    const { data: inserted, error } = await sb.from('chat_messages').insert({
+      user_id: currentUser.id,
+      username: currentProfile.username,
+      avatar_url: currentProfile.avatar_url || '',
+      role: currentProfile.role || 'user',
+      body: bodyText
+    }).select().single();
+
+    if (error) {
+      alert('No se pudo enviar al chat: ' + error.message);
+      return;
+    }
+
+    if (inserted && !chatMessages.some(m => m.id === inserted.id)) {
+      chatMessages.push(inserted);
+      renderChatMessages();
+    }
+
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    sb.from('chat_messages').delete().lt('created_at', cutoff).then(() => {});
+  }
+
+  async function handleChatImageUpload(inputEl) {
+    const file = inputEl?.files?.[0];
+    if (!file || !currentUser || !currentProfile) return;
+    inputEl.value = '';
+
+    const btn = document.getElementById('dcg-chat-img-btn');
+    const prevTxt = btn ? btn.innerHTML : '🖼️ Imagen';
+    if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Subiendo...'; }
+
+    try {
+      let publicUrl = '';
+      if (file.type === 'image/gif') {
+        if (file.size > 3 * 1024 * 1024) {
+          alert('El archivo GIF no puede superar los 3 MB.');
+          return;
+        }
+        const filePath = `chat/${currentUser.id}_${Date.now()}.gif`;
+        const { error } = await sb.storage.from(cfg.BUCKET_MEDIA).upload(filePath, file, { contentType: 'image/gif', upsert: true });
+        if (error) throw error;
+        const { data } = sb.storage.from(cfg.BUCKET_MEDIA).getPublicUrl(filePath);
+        publicUrl = data.publicUrl;
+      } else {
+        publicUrl = await uploadOptimizedImage(file, 'chat', 650);
+      }
+
+      if (publicUrl) {
+        await sendChatRawMessage(`[img]${publicUrl}[/img]`);
+      }
+    } catch (err) {
+      alert('Error al subir imagen: ' + (err.message || err));
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = prevTxt; }
+    }
+  }
+
+  async function fetchGiphyGifs(query = '') {
+    const grid = document.getElementById('dcg-gif-grid');
+    if (!grid) return;
+    const apiKey = (window.DECIBELIOS_CONFIG && window.DECIBELIOS_CONFIG.GIPHY_API_KEY) || cfg.GIPHY_API_KEY;
+    if (!apiKey) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#dc2626;font-size:11.5px;padding:12px;">Falta configurar GIPHY_API_KEY en config.js</div>';
+      return;
+    }
+
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#71717a;font-size:11.5px;padding:14px;">Buscando GIFs...</div>';
+    const qClean = query.trim();
+    const SL = String.fromCharCode(47);
+    const giphyApiBase = 'https:' + SL + SL + 'api.' + 'giphy' + '.com' + SL + 'v1' + SL + 'gifs' + SL;
+    const endpoint = qClean
+      ? `${giphyApiBase}search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(qClean)}&limit=16&rating=pg-13&lang=es`
+      : `${giphyApiBase}trending?api_key=${encodeURIComponent(apiKey)}&limit=16&rating=pg-13`;
+
+    try {
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      const list = Array.isArray(json.data) ? json.data : [];
+      if (!list.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#71717a;font-size:11.5px;padding:14px;">No se encontraron GIFs con esa búsqueda.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(g => {
+        const preview = g.images?.fixed_width_small?.url || g.images?.fixed_width?.url || '';
+        const sendUrl = g.images?.fixed_width?.url || preview;
+        if (!preview || !sendUrl) return '';
+        return `<img src="${esc(preview)}" class="dcg-gif-item" loading="lazy" alt="GIF" onclick="DCG.selectChatGif('${esc(sendUrl)}')">`;
+      }).join('');
+    } catch (e) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#dc2626;font-size:11.5px;padding:12px;">Error conectando con Giphy.</div>';
+    }
+  }
+
+  function toggleChatGifPicker() {
+    const picker = document.getElementById('dcg-gif-picker');
+    const btn = document.getElementById('dcg-chat-gif-btn');
+    if (!picker) return;
+    const willOpen = !picker.classList.contains('open');
+    picker.classList.toggle('open', willOpen);
+    if (btn) btn.classList.toggle('active', willOpen);
+
+    if (willOpen) {
+      const inp = document.getElementById('dcg-gif-search-input');
+      if (inp && !inp.dataset.bound) {
+        inp.dataset.bound = '1';
+        inp.addEventListener('input', () => {
+          clearTimeout(gifSearchTimer);
+          gifSearchTimer = setTimeout(() => fetchGiphyGifs(inp.value), 350);
+        });
+      }
+      fetchGiphyGifs(inp ? inp.value : '');
+      if (inp) inp.focus();
+    }
+  }
+
+  async function selectChatGif(gifUrl) {
+    const picker = document.getElementById('dcg-gif-picker');
+    const btn = document.getElementById('dcg-chat-gif-btn');
+    if (picker) picker.classList.remove('open');
+    if (btn) btn.classList.remove('active');
+    await sendChatRawMessage(`[img]${gifUrl}[/img]`);
+  }
+
   function formatChatHour(iso) {
     const d = new Date(iso);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
-  function formatChatBody(raw) {
+       function formatChatBody(raw) {
     let txt = esc(raw);
+
+    txt = txt.replace(/\[img\](https?:\/\/[^\s<[\]]+)\[\/img\]/gi, (_, imgUrl) => {
+      return `<a href="${imgUrl}" target="_blank" rel="noopener noreferrer" title="Ver imagen a tamaño completo"><img src="${imgUrl}" class="dcg-chat-attachment" loading="lazy" alt="Imagen adjunta"></a>`;
+    });
 
     txt = txt.replace(/(?:https?:\/\/[^\s<]+)?disco\.html\?id=(\d+)(?:[^\s<]*)?/gi, (_, id) => {
       return `<a href="disco.html?id=${id}" class="dcg-chat-disco-link" title="Abrir ficha del disco #${id}">💿 Ver Disco #${id}</a>`;
@@ -1437,6 +1586,9 @@ window.DCG = (function() {
     toggleLanguage,
     toggleChatSound,
     insertChatEmoji,
+    handleChatImageUpload,
+    toggleChatGifPicker,
+    selectChatGif,
     mentionInChat,
     deleteChatMsg,
     hideLoader,
